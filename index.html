@@ -46,11 +46,12 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--grid)}
 th:first-child,td:first-child{text-align:left;padding-left:0}th:last-child,td:last-child{padding-right:0}
 th{font-size:13px;font-weight:500;color:var(--sub)}tr:last-child td{border-bottom:0}tr.tot td{font-weight:650;border-top:1px solid var(--line)}
+#prices{padding-top:8px;padding-bottom:8px}#prices td,#prices th{padding-top:5px;padding-bottom:5px}#prices small{display:inline-block;min-width:42px;font-size:.92em;color:var(--mute)}#prices .sub{display:none;color:var(--mute);font-size:12px;line-height:1.3}
 ul.chk{list-style:none;padding:0}ul.chk li{padding:9px 0;border-bottom:1px solid var(--grid);font-size:14px}ul.chk li:last-child{border:0}ul.chk b{color:var(--warn);font-weight:600}
 ul.ins{list-style:none;padding:0}ul.ins li{padding:10px 0;border-bottom:1px solid var(--grid);font-size:14px;color:var(--sub)}ul.ins li:last-child{border:0;padding-bottom:0}ul.ins b{display:block;color:var(--ink);font-weight:600}
 #tip{position:fixed;z-index:9;pointer-events:none;background:#050912;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;display:none;max-width:220px;white-space:pre-line}
 footer{margin-top:32px;font-size:13px;color:var(--mute);max-width:75ch}
-@media(max-width:720px){.kpis{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.card{padding:14px 12px}.kpi{padding:12px}.kpi .v{font-size:22px}.cal{grid-template-columns:36px repeat(14,1fr);gap:2px;font-size:11px}.cal i{font-size:10px;letter-spacing:-.04em}.cal i.b{font-size:9.5px;font-weight:600}th,td{padding:8px 6px}table{font-size:13px}th{font-size:12px}}
+@media(max-width:720px){#prices th:nth-child(2),#prices td:nth-child(2),#prices th:nth-child(3),#prices td:nth-child(3){display:none}#prices .sub{display:block}.kpis{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.card{padding:14px 12px}.kpi{padding:12px}.kpi .v{font-size:22px}.cal{grid-template-columns:36px repeat(14,1fr);gap:2px;font-size:11px}.cal i{font-size:10px;letter-spacing:-.04em}.cal i.b{font-size:9.5px;font-weight:600}th,td{padding:8px 6px}table{font-size:13px}th{font-size:12px}}
 </style>
 </head>
 <body>
@@ -132,7 +133,8 @@ function prices(){
   const c=commRate(),cost=p=>{const m=+p.from.slice(5,7);return COST.base+(m==12||m<4?COST.winter:m==11||m==4?COST.shoulder:0)},net=(v,p)=>v*(1-c*(1+COST.vat))-cost(p);
   const a=PR.filter(p=>p.b>=TODAY).sort((x,y)=>x.a-y.a||(/^пт/.test(x.days)?1:-1));
   $('pNote').textContent=`От таба „Цени“ в таблицата. Чистото е оценка на нощ след ${(c*100).toFixed(1).replace('.',',')}% комисиона, ДДС върху нея и разходи, без отстъпки.`;
-  $('prices').innerHTML=a.length?table(['Период','Ап','Чисто','Кух','Чисто'],a.map(p=>[`${p.name}${p.a<=TODAY?' (сега)':''}<br><span style="color:var(--mute);font-size:12px">${dm(p.a)} до ${dmy(p.b)}${p.min?'<br>мин. '+p.min+(p.min==1?' нощ':' нощи'):''}</span>`,p.ap+' €',eur(net(p.ap,p)),p.kuh+' €',eur(net(p.kuh,p))])):'<p class="note">Няма въведени бъдещи цени.</p>';
+  const cell=(v,p)=>`${v} € <small>${eur(net(v,p))}</small>`,mn=p=>p.min?p.min+(p.min==1?' нощ':' нощи'):'',dt=p=>`${dm(p.a)} до ${dmy(p.b)}`;
+  $('prices').innerHTML=a.length?table(['Период','Дати','Мин. престой','Ап <small>чисто</small>','Кух <small>чисто</small>'],a.map(p=>[`${p.name}${p.a<=TODAY?' (сега)':''}<span class="sub">${dm(p.a)} до ${dm(p.b)}${p.min?', мин. '+p.min:''}</span>`,dt(p),mn(p),cell(p.ap,p),cell(p.kuh,p)])):'<p class="note">Няма въведени бъдещи цени.</p>';
   const g={};N.forEach(x=>{const t=x.room&&target(x.t,x.room);if(!t)return;const k=I(x.t).slice(0,7),z=g[k]=g[k]||{c:0,t:0,g:0};z.c++;z.t+=t;z.g+=x.g});
   const ks=Object.keys(g).sort().slice(-12);
   if(!ks.length){$('tNote').textContent='Още няма продадени нощи в периоди с целева цена.';$('cTar').innerHTML='';return}
