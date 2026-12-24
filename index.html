@@ -2,1617 +2,218 @@
 <html lang="bg">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dima Suites — Performance Dashboard</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dima Suites табло</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
-
-  :root {
-    --bg:       #080d18;
-    --surface:  #0e1628;
-    --surface2: #162038;
-    --border:   #1e3058;
-    --gold:     #c9a84c;
-    --gold2:    #e8c97a;
-    --snow:     #e8edf6;
-    --muted:    #5a6a85;
-    --sub:      #8899b8;
-    --green:    #4ade80;
-    --red:      #f87171;
-    --blue:     #60a5fa;
-    --purple:   #a78bfa;
-  }
-
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-  body {
-    background: var(--bg);
-    color: var(--snow);
-    font-family: 'Inter', system-ui, sans-serif;
-    min-height: 100vh;
-    overflow-x: hidden;
-  }
-
-  /* ── HEADER ── */
-  .header {
-    background: linear-gradient(135deg, #0a1020, #0e1a35);
-    border-bottom: 1px solid var(--border);
-    padding: 0 32px;
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 60px;
-  }
-  .header-brand {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-  .brand-mountain {
-    font-size: 22px;
-    line-height: 1;
-  }
-  .brand-name {
-    font-family: 'Syne', sans-serif;
-    font-size: 16px;
-    font-weight: 800;
-    color: var(--snow);
-    letter-spacing: -0.3px;
-  }
-  .brand-name span { color: var(--gold); }
-  .brand-sub {
-    font-size: 11px;
-    color: var(--muted);
-    margin-top: 1px;
-  }
-  .header-right {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-  .data-badge {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--gold);
-    background: rgba(201,168,76,0.1);
-    border: 1px solid rgba(201,168,76,0.25);
-    padding: 4px 10px;
-    border-radius: 20px;
-  }
-  .year-filter {
-    display: flex;
-    gap: 4px;
-  }
-  .year-btn {
-    font-family: 'Inter', sans-serif;
-    font-size: 11px;
-    font-weight: 600;
-    padding: 4px 10px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background: transparent;
-    color: var(--muted);
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .year-btn:hover { color: var(--snow); border-color: var(--sub); }
-  .year-btn.active { background: var(--gold); color: #080d18; border-color: var(--gold); }
-
-  /* ── HERO STRIP ── */
-  .hero-strip {
-    background: linear-gradient(135deg, #0a1020, #0d1830, #0a1020);
-    border-bottom: 1px solid var(--border);
-    padding: 28px 32px 24px;
-    position: relative;
-    overflow: hidden;
-  }
-  .hero-strip::before {
-    content: '';
-    position: absolute;
-    top: -40px; right: -60px;
-    width: 300px; height: 300px;
-    background: radial-gradient(circle, rgba(201,168,76,0.06) 0%, transparent 70%);
-    pointer-events: none;
-  }
-  .hero-eyebrow {
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 2.5px;
-    text-transform: uppercase;
-    color: var(--gold);
-    margin-bottom: 6px;
-  }
-  .hero-title {
-    font-family: 'Syne', sans-serif;
-    font-size: clamp(20px, 3vw, 28px);
-    font-weight: 800;
-    color: var(--snow);
-    letter-spacing: -0.5px;
-    margin-bottom: 6px;
-  }
-  .hero-sub {
-    font-size: 13px;
-    color: var(--sub);
-  }
-  .hero-sub b { color: var(--gold); }
-
-  /* ── MAIN LAYOUT ── */
-  .main { padding: 24px 32px; max-width: 1300px; margin: 0 auto; }
-
-  /* ── SECTION TITLES ── */
-  .section-label {
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: var(--muted);
-    margin-bottom: 14px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .section-label::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: var(--border);
-  }
-
-  /* ── KPI GRID ── */
-  .kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 12px;
-    margin-bottom: 28px;
-  }
-  .kpi-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 18px 20px;
-    position: relative;
-    overflow: hidden;
-    cursor: default;
-    transition: border-color 0.2s;
-  }
-  .kpi-card:hover { border-color: rgba(201,168,76,0.4); }
-  .kpi-card::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 2px;
-  }
-  .kpi-card.gold::before { background: var(--gold); }
-  .kpi-card.green::before { background: var(--green); }
-  .kpi-card.blue::before { background: var(--blue); }
-  .kpi-card.red::before { background: var(--red); }
-  .kpi-card.purple::before { background: var(--purple); }
-
-  .kpi-label {
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    color: var(--muted);
-    margin-bottom: 8px;
-  }
-  .kpi-value {
-    font-family: 'DM Mono', 'Courier New', monospace;
-    font-size: 24px;
-    font-weight: 500;
-    color: var(--snow);
-    letter-spacing: -0.5px;
-    line-height: 1;
-  }
-  .kpi-sub {
-    font-size: 11px;
-    color: var(--sub);
-    margin-top: 5px;
-  }
-  .kpi-delta {
-    font-size: 11px;
-    font-weight: 700;
-    margin-top: 4px;
-  }
-  .kpi-delta.up { color: var(--green); }
-  .kpi-delta.down { color: var(--red); }
-
-  /* ── CHARTS GRID ── */
-  .charts-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    margin-bottom: 28px;
-  }
-  .charts-grid.wide {
-    grid-template-columns: 1fr;
-  }
-  .chart-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 20px;
-  }
-  .chart-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 16px;
-  }
-  .chart-title {
-    font-family: 'Syne', sans-serif;
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--snow);
-  }
-  .chart-sub {
-    font-size: 11px;
-    color: var(--muted);
-    margin-top: 2px;
-  }
-  .chart-tag {
-    font-size: 10px;
-    font-weight: 700;
-    padding: 3px 8px;
-    border-radius: 4px;
-    background: rgba(201,168,76,0.12);
-    color: var(--gold);
-    border: 1px solid rgba(201,168,76,0.2);
-  }
-  .chart-wrap {
-    position: relative;
-    height: 220px;
-  }
-  .chart-wrap.tall { height: 280px; }
-
-  /* ── INSIGHTS TABLE ── */
-  .insights-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 12px;
-    margin-bottom: 28px;
-  }
-  .insight-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 16px;
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-  }
-  .insight-icon {
-    font-size: 22px;
-    flex-shrink: 0;
-    margin-top: 2px;
-  }
-  .insight-title {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--gold);
-    margin-bottom: 4px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-  .insight-text {
-    font-size: 12px;
-    color: var(--sub);
-    line-height: 1.6;
-  }
-  .insight-text b { color: var(--snow); }
-
-  /* ── ANNUAL TABLE ── */
-  .table-wrap {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-    margin-bottom: 28px;
-  }
-  .data-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 12px;
-  }
-  .data-table th {
-    padding: 10px 14px;
-    text-align: left;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    color: var(--muted);
-    border-bottom: 1px solid var(--border);
-    background: var(--surface2);
-  }
-  .data-table th:not(:first-child) { text-align: right; }
-  .data-table td {
-    padding: 10px 14px;
-    border-bottom: 1px solid rgba(30,48,88,0.5);
-    color: var(--snow);
-    font-family: 'DM Mono', 'Courier New', monospace;
-    font-size: 12px;
-    letter-spacing: -0.3px;
-  }
-  .data-table td:not(:first-child) { text-align: right; }
-  .data-table td:first-child { font-family: 'Inter', sans-serif; font-size: 13px; }
-  .data-table tr:last-child td { border-bottom: none; }
-  .data-table tr:hover td { background: rgba(255,255,255,0.02); }
-  .data-table .total-row td {
-    background: rgba(201,168,76,0.06);
-    font-weight: 700;
-    color: var(--gold);
-    border-top: 1px solid rgba(201,168,76,0.2);
-  }
-  .yoy-up { color: var(--green); font-weight: 700; }
-  .yoy-down { color: var(--red); font-weight: 700; }
-  .partial { color: var(--gold); }
-
-  /* ── MONTHLY HEATMAP ── */
-  .monthly-grid {
-    display: grid;
-    grid-template-columns: repeat(12, 1fr);
-    gap: 6px;
-    margin-bottom: 8px;
-  }
-  .month-cell {
-    border-radius: 6px;
-    padding: 10px 4px;
-    text-align: center;
-    cursor: default;
-    transition: transform 0.1s;
-  }
-  .month-cell:hover { transform: scale(1.05); }
-  .month-name {
-    font-size: 9px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 4px;
-    opacity: 0.7;
-  }
-  .month-val {
-    font-size: 11px;
-    font-weight: 500;
-    font-family: 'DM Mono', 'Courier New', monospace;
-    letter-spacing: -0.5px;
-  }
-  .month-sub { font-size: 9px; opacity: 0.7; margin-top: 2px; }
-
-  /* ── FOOTER ── */
-  .footer {
-    border-top: 1px solid var(--border);
-    padding: 16px 32px;
-    font-size: 11px;
-    color: var(--muted);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  @media (max-width: 768px) {
-    .header, .main, .footer { padding-left: 16px; padding-right: 16px; }
-    .charts-grid { grid-template-columns: 1fr; }
-    .year-filter { display: none; }
-    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-  }
-
-  /* Loading & error states */
-  .loading-overlay {
-    position: fixed; inset: 0;
-    background: var(--bg);
-    display: flex; align-items: center; justify-content: center;
-    flex-direction: column; gap: 16px;
-    z-index: 999;
-  }
-  .loading-spinner {
-    width: 36px; height: 36px;
-    border: 3px solid var(--border);
-    border-top-color: var(--gold);
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .loading-text { font-size: 13px; color: var(--sub); }
-  .error-box {
-    background: rgba(248,113,113,0.1);
-    border: 1px solid rgba(248,113,113,0.3);
-    border-radius: 10px;
-    padding: 20px;
-    max-width: 420px;
-    text-align: center;
-  }
-  .error-box h3 { color: var(--red); font-size: 14px; margin-bottom: 8px; }
-  .error-box p { color: var(--sub); font-size: 12px; line-height: 1.6; }
-  .retry-btn {
-    margin-top: 12px;
-    background: var(--gold); color: #080d18;
-    border: none; padding: 8px 18px; border-radius: 6px;
-    font-weight: 700; font-size: 12px; cursor: pointer;
-  }
-  .sync-badge {
-    display: flex; align-items: center; gap: 6px;
-    font-size: 10px; color: var(--green);
-    background: rgba(74,222,128,0.1);
-    border: 1px solid rgba(74,222,128,0.25);
-    padding: 3px 10px; border-radius: 20px;
-  }
-  .sync-dot {
-    width: 6px; height: 6px; border-radius: 50%;
-    background: var(--green);
-  }
+:root{--bg:#0b111d;--card:#121b2c;--line:#25324a;--grid:#1c273b;--ink:#edf1f8;--sub:#a3b0c7;--mute:#8391ab;--gold:#c9a84c;--prev:#51698f;--free:#1c273b;--warn:#f0b35a;--ok:#5fcf8b;--bad:#f28b82;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px 48px}
+header{padding:22px 0 14px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+h1{font-size:22px;letter-spacing:-.01em}h1 span{color:var(--gold)}
+.sync{font-size:13px;color:var(--sub)}.sync b{font-weight:600}
+.live b{color:var(--ok)}.snap b{color:var(--warn)}
+section{margin-top:30px}
+h2{font-size:17px;margin-bottom:2px}
+.note{font-size:13px;color:var(--sub);margin-bottom:12px;max-width:70ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.years{display:flex;gap:6px;overflow-x:auto;padding:10px 0;position:sticky;top:0;background:var(--bg);z-index:5}
+.years button{flex:none;font:600 14px system-ui;color:var(--sub);background:transparent;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 14px;cursor:pointer}
+.years button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#14100a}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.kpi{background:var(--card);padding:14px 16px}
+.kpi .l{font-size:13px;color:var(--sub)}.kpi .v{font-size:25px;font-weight:650;letter-spacing:-.02em;line-height:1.25}
+.kpi .d{font-size:13px;color:var(--mute)}.up{color:var(--ok)}.dn{color:var(--bad)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.two>*{min-width:0}
+.card h3{font-size:15px;margin-bottom:8px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--sub);margin-bottom:6px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+svg{display:block;width:100%;height:auto}svg text{fill:var(--mute);font:11px system-ui}
+.hit{fill:transparent}.hit:hover{fill:rgba(255,255,255,.05)}
+.cal{display:grid;grid-template-columns:44px repeat(14,1fr);gap:3px;font-size:12px}
+.cal+.cal{margin-top:16px}.cal span{text-align:center;color:var(--mute);line-height:1.25}.cal .rm{text-align:left;color:var(--ink);align-self:center}
+.cal .we{color:var(--ink);font-weight:600}
+.cal i{height:26px;border-radius:4px;background:var(--free)}.cal i.b{background:var(--gold)}
+.cal i{display:flex;align-items:center;justify-content:center;font:normal 11px system-ui;color:var(--sub);overflow:hidden}
+.tw{overflow-x:auto}
+details{margin-top:30px}summary{font-size:17px;font-weight:650;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}summary::before{content:'▸';color:var(--gold)}details[open] summary::before{content:'▾'}summary::-webkit-details-marker{display:none}summary small{font-size:13px;font-weight:600;color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--grid)}
+th:first-child,td:first-child{text-align:left;padding-left:0}th:last-child,td:last-child{padding-right:0}
+th{font-size:13px;font-weight:500;color:var(--sub)}tr:last-child td{border-bottom:0}tr.tot td{font-weight:650;border-top:1px solid var(--line)}
+ul.chk{list-style:none;padding:0}ul.chk li{padding:9px 0;border-bottom:1px solid var(--grid);font-size:14px}ul.chk li:last-child{border:0}ul.chk b{color:var(--warn);font-weight:600}
+#tip{position:fixed;z-index:9;pointer-events:none;background:#050912;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;display:none;max-width:220px;white-space:pre-line}
+footer{margin-top:32px;font-size:13px;color:var(--mute);max-width:75ch}
+@media(max-width:720px){.kpis{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.card{padding:14px 12px}.kpi{padding:12px}.kpi .v{font-size:22px}.cal{grid-template-columns:36px repeat(14,1fr);gap:2px;font-size:11px}svg text{font-size:13px}.cal i{font-size:10px;letter-spacing:-.04em}th,td{padding:8px 6px}table{font-size:13px}th{font-size:12px}}
 </style>
 </head>
 <body>
+<div class="wrap">
+<header><h1>Dima Suites <span>Банско</span></h1><div class="sync" id="sync"></div></header>
 
-<!-- LOADING OVERLAY -->
-<div class="loading-overlay" id="loadingOverlay">
-  <div class="loading-spinner"></div>
-  <div class="loading-text">Зареждане на данни от Google Sheets...</div>
-</div>
+<section style="margin-top:4px"><h2>Следващите 28 нощи</h2><p class="note" id="nextNote"></p>
+<div class="card"><div class="leg"><span><i style="background:var(--gold)"></i>Заето</span><span><i style="background:var(--free);border:1px solid var(--line)"></i>Свободно</span></div><div id="cal"></div></div>
+<div class="card tw" style="margin-top:14px"><h3>Предстоящи резервации</h3><div id="arr"></div></div></section>
 
-<!-- MAIN CONTENT (hidden until loaded) -->
-<div id="mainContent" style="display:none;">
+<section><h2>Цени</h2><p class="note" id="pNote"></p><div class="card tw" id="prices"></div>
+<div class="card" style="margin-top:14px"><h3>Целева и постигната цена на нощ, €</h3><p class="note" id="tNote"></p><div id="cTar"></div></div></section>
 
-<!-- HEADER -->
-<div class="header">
-  <div class="header-brand">
-    <div class="brand-mountain">🏔️</div>
-    <div>
-      <div class="brand-name">Dima Suites <span>Bansko</span></div>
-      <div class="brand-sub">Performance Dashboard</div>
-    </div>
-  </div>
-  <div class="header-right">
-    <div class="data-badge" id="dataBadge">— резервации · 2018–2026</div>
-    <div class="sync-badge" id="syncBadge"><div class="sync-dot"></div><span>Live от Google Sheets</span></div>
-    <div class="year-filter" id="yearFilter">
-      <button class="year-btn active" onclick="filterYear('all', this)">Всички</button>
-      <button class="year-btn" onclick="filterYear('2022', this)">2022</button>
-      <button class="year-btn" onclick="filterYear('2023', this)">2023</button>
-      <button class="year-btn" onclick="filterYear('2024', this)">2024</button>
-      <button class="year-btn" onclick="filterYear('2025', this)">2025</button>
-      <button class="year-btn" onclick="filterYear('2026', this)">2026</button>
-    </div>
-  </div>
-</div>
+<section><h2>Резултат по година</h2>
+<div class="years" id="years"></div><p class="note" id="kNote"></p><div class="kpis" id="kpis"></div></section>
 
-<!-- HERO -->
-<div class="hero-strip">
-  <div class="hero-eyebrow">Анализ на представянето</div>
-  <div class="hero-title" id="heroTitle">— години данни · Един поглед</div>
-  <div class="hero-sub" id="heroSub">Зареждане...</div>
-</div>
+<section><h2>По месеци</h2><p class="note">Всяка нощ се брои в месеца, в който е проведена, включително вече резервираните предстоящи нощи.</p>
+<div class="two"><div class="card"><h3>Заетост, %</h3><div id="cOcc"></div></div><div class="card"><h3>Средна брутна цена на нощ, €</h3><div id="cAdr"></div></div></div></section>
 
-<div class="main">
+<section><h2>Зимни сезони</h2><p class="note">Декември до март. Текущият сезон показва само вече резервираното.</p><div class="card tw" id="winter"></div></section>
 
-  <!-- RUN-RATE PROJECTION -->
-  <div class="section-label" id="runRateLabel">Прогноза за текущата година</div>
-  <div class="charts-grid" style="grid-template-columns: 1fr 1fr 1fr 1fr; margin-bottom: 28px;" id="runRateGrid">
-    <div class="kpi-card gold">
-      <div class="kpi-label">YTD приход</div>
-      <div class="kpi-value" id="rrYtd">—</div>
-      <div class="kpi-sub" id="rrYtdSub">—</div>
-    </div>
-    <div class="kpi-card blue">
-      <div class="kpi-label">Дневен темп</div>
-      <div class="kpi-value" id="rrDaily">—</div>
-      <div class="kpi-sub">EUR/ден средно YTD</div>
-    </div>
-    <div class="kpi-card green">
-      <div class="kpi-label">Прогноза за годината</div>
-      <div class="kpi-value" id="rrProjected">—</div>
-      <div class="kpi-sub" id="rrProjectedSub">—</div>
-    </div>
-    <div class="kpi-card purple">
-      <div class="kpi-label">Спрямо предх. година</div>
-      <div class="kpi-value" id="rrYoy">—</div>
-      <div class="kpi-sub" id="rrYoySub">—</div>
-    </div>
-  </div>
+<section><h2>По апартамент и източник</h2><p class="note" id="roomNote"></p>
+<div class="two"><div class="card tw" id="rooms"></div><div class="card tw" id="src"></div></div></section>
 
-  <!-- KPIs -->
-  <div class="section-label">Обобщени показатели — всички години</div>
-  <div class="kpi-grid" id="kpiGrid">
-    <div class="kpi-card gold">
-      <div class="kpi-label">Общо резервации</div>
-      <div class="kpi-value" id="kpiRes">—</div>
-      <div class="kpi-sub" id="kpiResSub">—</div>
-    </div>
-    <div class="kpi-card green">
-      <div class="kpi-label">Общо нощи</div>
-      <div class="kpi-value" id="kpiNights">—</div>
-      <div class="kpi-sub" id="kpiNightsSub">—</div>
-    </div>
-    <div class="kpi-card gold">
-      <div class="kpi-label">Брутен приход</div>
-      <div class="kpi-value" id="kpiGross">—</div>
-      <div class="kpi-sub" id="kpiGrossBGN">—</div>
-    </div>
-    <div class="kpi-card green">
-      <div class="kpi-label">Нетен приход</div>
-      <div class="kpi-value" id="kpiNet">—</div>
-      <div class="kpi-sub">след всички комисиони</div>
-    </div>
-    <div class="kpi-card blue">
-      <div class="kpi-label">Средна цена/нощ</div>
-      <div class="kpi-value" id="kpiAvg">—</div>
-      <div class="kpi-sub">брутна, за избрания период</div>
-    </div>
-    <div class="kpi-card purple">
-      <div class="kpi-label">Комисиони (общо)</div>
-      <div class="kpi-value" id="kpiComm">3 087€</div>
-      <div class="kpi-sub" id="kpiCommPct">~15.8% средно</div>
-    </div>
-    <div class="kpi-card red">
-      <div class="kpi-label">Най-силен месец</div>
-      <div class="kpi-value" id="kpiTopMonth">—</div>
-      <div class="kpi-sub" id="kpiTopMonthSub">—</div>
-    </div>
-  </div>
+<section><h2>Заетост по ден от седмицата, %</h2><p class="note" id="wNote"></p><div class="card" id="cWd"></div></section>
 
-  <!-- CHARTS ROW 1 -->
-  <div class="section-label">Годишно представяне</div>
-  <div class="charts-grid" style="grid-template-columns: 2fr 1fr; margin-bottom: 28px;">
+<section id="leadS" hidden><h2>Колко рано резервират</h2><p class="note" id="leadNote"></p><div class="card tw" id="lead"></div></section>
 
-    <div class="chart-card">
-      <div class="chart-header">
-        <div>
-          <div class="chart-title">Брутен vs Нетен приход по година</div>
-          <div class="chart-sub">EUR · Комисионите изяждат ~15-19% от брутното</div>
-        </div>
-        <div class="chart-tag">2018–2026</div>
-      </div>
-      <div class="chart-wrap tall">
-        <canvas id="annualRevenueChart"></canvas>
-      </div>
-    </div>
+<details><summary>Всички години</summary><div class="card tw" id="annual"></div></details>
 
-    <div class="chart-card">
-      <div class="chart-header">
-        <div>
-          <div class="chart-title">Средна цена/нощ</div>
-          <div class="chart-sub">EUR · Ръст 3× от 2022</div>
-        </div>
-      </div>
-      <div class="chart-wrap tall">
-        <canvas id="avgNightChart"></canvas>
-      </div>
-    </div>
+<details><summary>За проверка в Дневника <small id="chkN"></small></summary><p class="note">Открива се автоматично. Поправи реда в таблицата и натисни „Обнови“.</p><div class="card"><ul class="chk" id="chk"></ul></div></details>
 
-  </div>
-
-  <!-- CHARTS ROW 2 -->
-  <div class="section-label">Сезонност</div>
-  <div class="charts-grid" style="margin-bottom: 16px;">
-    <div class="chart-card">
-      <div class="chart-header">
-        <div>
-          <div class="chart-title">Резервации по месец</div>
-          <div class="chart-sub">Всички години combined</div>
-        </div>
-      </div>
-      <div class="chart-wrap">
-        <canvas id="monthlyResChart"></canvas>
-      </div>
-    </div>
-    <div class="chart-card">
-      <div class="chart-header">
-        <div>
-          <div class="chart-title">Средна цена/нощ по месец</div>
-          <div class="chart-sub">EUR · Ясно зимно premium</div>
-        </div>
-      </div>
-      <div class="chart-wrap">
-        <canvas id="monthlyAvgChart"></canvas>
-      </div>
-    </div>
-  </div>
-
-  <!-- HEATMAP -->
-  <div class="chart-card" style="margin-bottom: 28px;">
-    <div class="chart-header">
-      <div>
-        <div class="chart-title">Сезонна heatmap — Нетен приход по месец</div>
-        <div class="chart-sub">По-тъмно = повече приход</div>
-      </div>
-    </div>
-    <div class="monthly-grid" id="heatmap"></div>
-    <div style="display:flex; gap:8px; align-items:center; margin-top:8px; font-size:10px; color:var(--muted);">
-      <span>Малко</span>
-      <div style="display:flex; gap:2px;">
-        <div style="width:14px;height:14px;border-radius:3px;background:rgba(201,168,76,0.1)"></div>
-        <div style="width:14px;height:14px;border-radius:3px;background:rgba(201,168,76,0.25)"></div>
-        <div style="width:14px;height:14px;border-radius:3px;background:rgba(201,168,76,0.45)"></div>
-        <div style="width:14px;height:14px;border-radius:3px;background:rgba(201,168,76,0.65)"></div>
-        <div style="width:14px;height:14px;border-radius:3px;background:rgba(201,168,76,0.85)"></div>
-      </div>
-      <span>Много</span>
-    </div>
-  </div>
-
-  <!-- ANNUAL TABLE -->
-  <div class="section-label">Детайлна таблица по година</div>
-  <div class="table-wrap" style="margin-bottom: 28px;">
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>Година</th>
-          <th>Резерв.</th>
-          <th>Нощи</th>
-          <th>Брутен EUR</th>
-          <th>Нетен EUR</th>
-          <th>EUR/Нощ</th>
-          <th>Комисиона</th>
-          <th>YoY Ръст</th>
-        </tr>
-      </thead>
-      <tbody id="annualTableBody"></tbody>
-    </table>
-  </div>
-
-
-  <!-- CHARTS ROW 3 — LOS -->
-  <div class="section-label">Поведение на гостите</div>
-  <div class="charts-grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 28px;">
-
-    <div class="chart-card">
-      <div class="chart-header">
-        <div>
-          <div class="chart-title">Дължина на престой</div>
-          <div class="chart-sub">Разпределение на резервациите</div>
-        </div>
-        <div class="chart-tag" id="losTag">— резерв.</div>
-      </div>
-      <div class="chart-wrap">
-        <canvas id="losChart"></canvas>
-      </div>
-    </div>
-
-    <div class="chart-card">
-      <div class="chart-header">
-        <div>
-          <div class="chart-title">Нетен приход по престой</div>
-          <div class="chart-sub">Средно EUR нетно на резервация</div>
-        </div>
-      </div>
-      <div class="chart-wrap">
-        <canvas id="losRevenueChart"></canvas>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- CHARTS ROW 4 — REVENUE BY ROOM -->
-  <div class="section-label">Приходи по стая</div>
-  <div class="charts-grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 28px;">
-
-    <div class="chart-card">
-      <div class="chart-header">
-        <div>
-          <div class="chart-title">Резервации по стая</div>
-          <div class="chart-sub">Ап1 / Ап2 / Кух1 / Кух2 — попълва се с нови резерв.</div>
-        </div>
-      </div>
-      <div class="chart-wrap">
-        <canvas id="roomResChart"></canvas>
-      </div>
-    </div>
-
-    <div class="chart-card">
-      <div class="chart-header">
-        <div>
-          <div class="chart-title">Нетен приход по стая</div>
-          <div class="chart-sub">EUR общо, откакто следим по стая</div>
-        </div>
-      </div>
-      <div class="chart-wrap">
-        <canvas id="roomNetChart"></canvas>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- SWEET SPOT CARD -->
-  <div class="section-label">ЕСТИ регистрация</div>
-  <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap:12px; margin-bottom:28px;">
-    <div class="kpi-card green">
-      <div class="kpi-label">Резерв. с попълнена ЕСТИ</div>
-      <div class="kpi-value" id="kpiEstiYes">—</div>
-      <div class="kpi-sub" id="kpiEstiYesSub">—</div>
-    </div>
-    <div class="kpi-card blue">
-      <div class="kpi-label">Резерв. без ЕСТИ</div>
-      <div class="kpi-value" id="kpiEstiNo">—</div>
-      <div class="kpi-sub" id="kpiEstiNoSub">—</div>
-    </div>
-    <div class="kpi-card gold">
-      <div class="kpi-label">% Compliance</div>
-      <div class="kpi-value" id="kpiEstiPct">—</div>
-      <div class="kpi-sub">от резервации с попълнено поле</div>
-    </div>
-  </div>
-
-  <div class="chart-card" style="margin-bottom: 28px;">
-    <div class="chart-header">
-      <div>
-        <div class="chart-title">ЕСТИ compliance по месец</div>
-        <div class="chart-sub">% резервации с попълнена регистрация, по месец на настаняване</div>
-      </div>
-    </div>
-    <div class="chart-wrap">
-      <canvas id="estiTrendChart"></canvas>
-    </div>
-  </div>
-
-  <!-- CHILDREN VS NO CHILDREN -->
-  <div class="section-label">Семейства с деца</div>
-  <div class="charts-grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 12px;">
-    <div class="chart-card">
-      <div class="chart-header">
-        <div>
-          <div class="chart-title">Резервации: с деца vs без деца</div>
-          <div class="chart-sub" id="childrenChartSub">попълва се с нови резерв.</div>
-        </div>
-      </div>
-      <div class="chart-wrap">
-        <canvas id="childrenCountChart"></canvas>
-      </div>
-    </div>
-    <div class="chart-card">
-      <div class="chart-header">
-        <div>
-          <div class="chart-title">Среден престой и приход</div>
-          <div class="chart-sub">Нощи и нетно EUR — с деца vs без</div>
-        </div>
-      </div>
-      <div class="chart-wrap">
-        <canvas id="childrenStatsChart"></canvas>
-      </div>
-    </div>
-  </div>
-  <div style="margin-bottom: 28px;"></div>
-
-  <div class="section-label">Sweet spot анализ</div>
-  <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(220px,1fr)); gap:12px; margin-bottom:28px;" id="sweetSpotGrid"></div>
-
-  
-
-</div>
-
-<div class="footer">
-  <span>🏔️ Dima Suites Bansko · Performance Dashboard</span>
-  <span id="footerStats">Данни: Booking.com · зареждане... · 1 EUR = 1.95583 BGN</span>
-</div>
-
-</div><!-- end mainContent -->
-
+<footer id="foot"></footer>
+</div><div id="tip"></div>
 <script>
-// ── ROOM CHARTS ────────────────────────────────────────────────────────
-function renderRoomCharts() {
-  const roomCanvas1 = document.getElementById('roomResChart');
-  const roomCanvas2 = document.getElementById('roomNetChart');
-  if (!roomCanvas1 || !roomCanvas2) return;
-
-  const roomOrder = ['Ап1', 'Ап2', 'Кух1', 'Кух2'];
-  const roomColors = {
-    'Ап1': 'rgba(96,165,250,0.7)',
-    'Ап2': 'rgba(96,165,250,0.45)',
-    'Кух1': 'rgba(201,168,76,0.7)',
-    'Кух2': 'rgba(201,168,76,0.45)'
-  };
-
-  const known = BY_ROOM.filter(d => roomOrder.includes(d.room));
-  const unknown = BY_ROOM.filter(d => !roomOrder.includes(d.room));
-  const sorted = roomOrder
-    .map(r => known.find(d => d.room === r))
-    .filter(Boolean)
-    .concat(unknown);
-
-  if (sorted.length === 0) {
-    [roomCanvas1, roomCanvas2].forEach(c => {
-      const ctx = c.getContext('2d');
-      ctx.clearRect(0, 0, c.width, c.height);
-    });
-    return;
-  }
-
-  if (charts.roomRes) charts.roomRes.destroy();
-  charts.roomRes = new Chart(roomCanvas1, {
-    type: 'bar',
-    data: {
-      labels: sorted.map(d => d.room),
-      datasets: [{
-        label: 'Резервации',
-        data: sorted.map(d => d.res),
-        backgroundColor: sorted.map(d => roomColors[d.room] || 'rgba(148,163,184,0.5)'),
-        borderRadius: 4,
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: ctx => ' ' + ctx.parsed.y + ' резерв. · ' + sorted[ctx.dataIndex].nights + ' нощи' } }
-      },
-      scales: {
-        x: { grid: { color: 'rgba(30,48,88,0.4)' }, ticks:{font:{size:11}} },
-        y: { grid: { color: 'rgba(30,48,88,0.4)' }, ticks:{font:{size:11}} }
-      }
-    }
-  });
-
-  if (charts.roomNet) charts.roomNet.destroy();
-  charts.roomNet = new Chart(roomCanvas2, {
-    type: 'bar',
-    data: {
-      labels: sorted.map(d => d.room),
-      datasets: [{
-        label: 'Нетен приход EUR',
-        data: sorted.map(d => d.net),
-        backgroundColor: sorted.map(d => roomColors[d.room] || 'rgba(148,163,184,0.5)'),
-        borderRadius: 4,
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: ctx => ' ' + fmtEur(ctx.parsed.y) + ' нетно' } }
-      },
-      scales: {
-        x: { grid: { color: 'rgba(30,48,88,0.4)' }, ticks:{font:{size:11}} },
-        y: { grid: { color: 'rgba(30,48,88,0.4)' }, ticks: { callback: v => fmtEur(v), font:{size:11} } }
-      }
-    }
-  });
+const URL_API='https://script.google.com/macros/s/AKfycbw4yn6Q3WVczIvq1Mg1lBfLsE9qBFYJOdX2lAIrJ9JW-fVN1OKK8HFnORubjJmLlz8a/exec?action=getDashboardData';
+const SNAP={"version":4,"skipped":[],"lastUpdated":"2026-12-24T12:05:00Z","reservations":[{"row":3,"checkIn":"2018-12-29","checkOut":"2018-12-31","nights":2,"grossEUR":122.71,"netEUR":102.46,"source":"Booking","room":"","esti":"Не"},{"row":4,"checkIn":"2018-12-29","checkOut":"2018-12-31","nights":2,"grossEUR":122.71,"netEUR":102.46,"source":"Booking","room":"","esti":"Не"},{"row":5,"checkIn":"2018-12-31","checkOut":"2019-01-02","nights":2,"grossEUR":122.71,"netEUR":102.46,"source":"Booking","room":"","esti":"Не"},{"row":6,"checkIn":"2018-12-31","checkOut":"2019-01-02","nights":2,"grossEUR":122.46,"netEUR":102.25,"source":"Booking","room":"","esti":"Не"},{"row":7,"checkIn":"2019-01-04","checkOut":"2019-01-06","nights":2,"grossEUR":122.71,"netEUR":102.46,"source":"Booking","room":"","esti":"Не"},{"row":8,"checkIn":"2019-02-15","checkOut":"2019-02-18","nights":3,"grossEUR":122.71,"netEUR":102.46,"source":"Booking","room":"","esti":"Не"},{"row":9,"checkIn":"2019-04-25","checkOut":"2019-04-26","nights":1,"grossEUR":40.0,"netEUR":33.4,"source":"Booking","room":"","esti":"Не"},{"row":10,"checkIn":"2019-04-26","checkOut":"2019-04-27","nights":1,"grossEUR":40.0,"netEUR":33.4,"source":"Booking","room":"","esti":"Не"},{"row":11,"checkIn":"2019-08-06","checkOut":"2019-08-08","nights":2,"grossEUR":41.41,"netEUR":34.58,"source":"Booking","room":"","esti":"Не"},{"row":12,"checkIn":"2019-08-20","checkOut":"2019-08-23","nights":3,"grossEUR":69.02,"netEUR":57.63,"source":"Booking","room":"","esti":"Не"},{"row":13,"checkIn":"2019-08-30","checkOut":"2019-09-01","nights":2,"grossEUR":41.41,"netEUR":34.58,"source":"Booking","room":"","esti":"Не"},{"row":14,"checkIn":"2019-09-06","checkOut":"2019-09-08","nights":2,"grossEUR":46.02,"netEUR":45.33,"source":"Booking","room":"","esti":"Не"},{"row":15,"checkIn":"2019-09-06","checkOut":"2019-09-08","nights":2,"grossEUR":41.41,"netEUR":34.58,"source":"Booking","room":"","esti":"Не"},{"row":16,"checkIn":"2019-09-18","checkOut":"2019-09-20","nights":2,"grossEUR":41.41,"netEUR":40.79,"source":"Booking","room":"","esti":"Не"},{"row":17,"checkIn":"2019-09-20","checkOut":"2019-09-23","nights":3,"grossEUR":69.02,"netEUR":57.63,"source":"Booking","room":"","esti":"Не"},{"row":18,"checkIn":"2019-12-27","checkOut":"2019-12-29","nights":2,"grossEUR":122.71,"netEUR":102.46,"source":"Booking","room":"","esti":"Не"},{"row":19,"checkIn":"2019-12-29","checkOut":"2019-12-31","nights":2,"grossEUR":122.71,"netEUR":102.46,"source":"Booking","room":"","esti":"Не"},{"row":20,"checkIn":"2019-12-30","checkOut":"2020-01-02","nights":3,"grossEUR":165.66,"netEUR":138.32,"source":"Booking","room":"","esti":"Не"},{"row":21,"checkIn":"2019-12-31","checkOut":"2020-01-02","nights":2,"grossEUR":110.44,"netEUR":92.22,"source":"Booking","room":"","esti":"Не"},{"row":22,"checkIn":"2020-02-27","checkOut":"2020-03-01","nights":3,"grossEUR":107.37,"netEUR":89.66,"source":"Booking","room":"","esti":"Не"},{"row":23,"checkIn":"2020-02-28","checkOut":"2020-03-01","nights":2,"grossEUR":64.42,"netEUR":53.79,"source":"Booking","room":"","esti":"Не"},{"row":24,"checkIn":"2021-08-06","checkOut":"2021-08-08","nights":2,"grossEUR":92.03,"netEUR":77.03,"source":"Booking","room":"","esti":"Не"},{"row":25,"checkIn":"2021-08-06","checkOut":"2021-08-08","nights":2,"grossEUR":46.02,"netEUR":38.52,"source":"Booking","room":"","esti":"Не"},{"row":26,"checkIn":"2021-08-09","checkOut":"2021-08-11","nights":2,"grossEUR":46.02,"netEUR":38.52,"source":"Booking","room":"","esti":"Не"},{"row":27,"checkIn":"2021-08-12","checkOut":"2021-08-17","nights":5,"grossEUR":127.82,"netEUR":106.99,"source":"Booking","room":"","esti":"Не"},{"row":28,"checkIn":"2021-08-19","checkOut":"2021-08-21","nights":2,"grossEUR":46.02,"netEUR":38.52,"source":"Booking","room":"","esti":"Не"},{"row":29,"checkIn":"2021-08-20","checkOut":"2021-08-22","nights":2,"grossEUR":92.03,"netEUR":77.03,"source":"Booking","room":"","esti":"Не"},{"row":30,"checkIn":"2021-08-23","checkOut":"2021-08-28","nights":5,"grossEUR":127.82,"netEUR":106.99,"source":"Booking","room":"","esti":"Не"},{"row":31,"checkIn":"2021-09-08","checkOut":"2021-09-10","nights":2,"grossEUR":46.02,"netEUR":38.52,"source":"Booking","room":"","esti":"Не"},{"row":32,"checkIn":"2022-07-22","checkOut":"2022-07-24","nights":2,"grossEUR":46.02,"netEUR":38.52,"source":"Booking","room":"","esti":"Не"},{"row":33,"checkIn":"2022-07-25","checkOut":"2022-07-29","nights":4,"grossEUR":82.83,"netEUR":69.33,"source":"Booking","room":"","esti":"Не"},{"row":34,"checkIn":"2022-07-25","checkOut":"2022-07-28","nights":3,"grossEUR":62.12,"netEUR":51.99,"source":"Booking","room":"","esti":"Не"},{"row":35,"checkIn":"2022-07-31","checkOut":"2022-08-02","nights":2,"grossEUR":41.41,"netEUR":34.67,"source":"Booking","room":"","esti":"Не"},{"row":36,"checkIn":"2022-08-01","checkOut":"2022-08-03","nights":2,"grossEUR":46.02,"netEUR":38.52,"source":"Booking","room":"","esti":"Не"},{"row":37,"checkIn":"2022-08-03","checkOut":"2022-08-05","nights":2,"grossEUR":46.02,"netEUR":38.52,"source":"Booking","room":"","esti":"Не"},{"row":38,"checkIn":"2022-08-05","checkOut":"2022-08-07","nights":2,"grossEUR":53.69,"netEUR":44.94,"source":"Booking","room":"","esti":"Не"},{"row":39,"checkIn":"2022-08-08","checkOut":"2022-08-10","nights":2,"grossEUR":50.62,"netEUR":42.37,"source":"Booking","room":"","esti":"Не"},{"row":40,"checkIn":"2022-08-10","checkOut":"2022-08-14","nights":4,"grossEUR":101.24,"netEUR":84.74,"source":"Booking","room":"","esti":"Не"},{"row":41,"checkIn":"2022-08-18","checkOut":"2022-08-22","nights":4,"grossEUR":81.6,"netEUR":68.3,"source":"Booking","room":"","esti":"Да"},{"row":42,"checkIn":"2022-08-19","checkOut":"2022-08-22","nights":3,"grossEUR":86.97,"netEUR":72.79,"source":"Booking","room":"","esti":"Да"},{"row":43,"checkIn":"2022-08-25","checkOut":"2022-08-29","nights":4,"grossEUR":115.96,"netEUR":97.06,"source":"Booking","room":"","esti":"Да"},{"row":44,"checkIn":"2022-08-25","checkOut":"2022-08-28","nights":3,"grossEUR":57.98,"netEUR":48.53,"source":"Booking","room":"","esti":"Не"},{"row":45,"checkIn":"2022-09-01","checkOut":"2022-09-07","nights":6,"grossEUR":115.96,"netEUR":97.06,"source":"Booking","room":"","esti":"Да"},{"row":46,"checkIn":"2022-09-03","checkOut":"2022-09-06","nights":3,"grossEUR":69.02,"netEUR":57.78,"source":"Booking","room":"","esti":"Да"},{"row":47,"checkIn":"2022-09-22","checkOut":"2022-09-26","nights":4,"grossEUR":82.83,"netEUR":69.33,"source":"Booking","room":"","esti":"Да"},{"row":48,"checkIn":"2022-09-23","checkOut":"2022-09-25","nights":2,"grossEUR":58.29,"netEUR":48.79,"source":"Booking","room":"","esti":"Да"},{"row":49,"checkIn":"2022-10-10","checkOut":"2022-10-12","nights":2,"grossEUR":50.85,"netEUR":42.57,"source":"Booking","room":"","esti":"Да"},{"row":50,"checkIn":"2022-10-14","checkOut":"2022-10-16","nights":2,"grossEUR":56.84,"netEUR":47.57,"source":"Booking","room":"","esti":"Не"},{"row":51,"checkIn":"2022-10-21","checkOut":"2022-10-23","nights":2,"grossEUR":53.84,"netEUR":45.07,"source":"Booking","room":"","esti":"Да"},{"row":52,"checkIn":"2022-10-24","checkOut":"2022-10-26","nights":2,"grossEUR":53.68,"netEUR":44.93,"source":"Booking","room":"","esti":"Да"},{"row":53,"checkIn":"2022-10-28","checkOut":"2022-10-30","nights":2,"grossEUR":53.68,"netEUR":44.93,"source":"Booking","room":"","esti":"Да"},{"row":54,"checkIn":"2022-10-29","checkOut":"2022-11-01","nights":3,"grossEUR":90.18,"netEUR":75.48,"source":"Booking","room":"","esti":"Не"},{"row":55,"checkIn":"2022-10-30","checkOut":"2022-11-01","nights":2,"grossEUR":48.46,"netEUR":40.56,"source":"Booking","room":"","esti":"Не"},{"row":56,"checkIn":"2022-12-24","checkOut":"2022-12-28","nights":4,"grossEUR":477.1,"netEUR":399.33,"source":"Booking","room":"","esti":"Да"},{"row":57,"checkIn":"2023-01-06","checkOut":"2023-01-08","nights":2,"grossEUR":180.79,"netEUR":151.32,"source":"Booking","room":"","esti":"Да"},{"row":58,"checkIn":"2023-01-20","checkOut":"2023-01-22","nights":2,"grossEUR":165.66,"netEUR":138.65,"source":"Booking","room":"","esti":"Не"},{"row":59,"checkIn":"2023-01-23","checkOut":"2023-01-26","nights":3,"grossEUR":191.34,"netEUR":160.15,"source":"Booking","room":"","esti":"Да"},{"row":60,"checkIn":"2023-01-27","checkOut":"2023-01-29","nights":2,"grossEUR":86.77,"netEUR":72.62,"source":"Booking","room":"","esti":"Не"},{"row":61,"checkIn":"2023-02-03","checkOut":"2023-02-05","nights":2,"grossEUR":89.59,"netEUR":74.99,"source":"Booking","room":"","esti":"Да"},{"row":62,"checkIn":"2023-02-05","checkOut":"2023-02-19","nights":14,"grossEUR":573.67,"netEUR":480.16,"source":"Booking","room":"","esti":"Да"},{"row":63,"checkIn":"2023-02-11","checkOut":"2023-02-16","nights":5,"grossEUR":181.24,"netEUR":151.7,"source":"Booking","room":"","esti":"Да"},{"row":64,"checkIn":"2023-02-20","checkOut":"2023-02-25","nights":5,"grossEUR":240.2,"netEUR":201.05,"source":"Booking","room":"","esti":"Да"},{"row":65,"checkIn":"2023-02-21","checkOut":"2023-02-26","nights":5,"grossEUR":332.34,"netEUR":278.17,"source":"Booking","room":"","esti":"Да"},{"row":66,"checkIn":"2023-02-25","checkOut":"2023-02-27","nights":2,"grossEUR":89.46,"netEUR":74.88,"source":"Booking","room":"","esti":"Не"},{"row":67,"checkIn":"2023-02-28","checkOut":"2023-03-02","nights":2,"grossEUR":98.93,"netEUR":82.61,"source":"Booking","room":"","esti":"Не"},{"row":68,"checkIn":"2023-03-03","checkOut":"2023-03-05","nights":2,"grossEUR":119.64,"netEUR":98.95,"source":"Booking","room":"","esti":"Не"},{"row":69,"checkIn":"2023-03-27","checkOut":"2023-03-29","nights":2,"grossEUR":86.46,"netEUR":71.5,"source":"Booking","room":"","esti":"Да"},{"row":70,"checkIn":"2023-04-13","checkOut":"2023-04-15","nights":2,"grossEUR":72.56,"netEUR":60.74,"source":"Booking","room":"","esti":"Не"},{"row":71,"checkIn":"2023-04-29","checkOut":"2023-05-01","nights":2,"grossEUR":65.53,"netEUR":54.85,"source":"Booking","room":"","esti":"Не"},{"row":72,"checkIn":"2023-04-29","checkOut":"2023-05-01","nights":2,"grossEUR":65.53,"netEUR":54.85,"source":"Booking","room":"","esti":"Не"},{"row":73,"checkIn":"2023-05-10","checkOut":"2023-05-20","nights":10,"grossEUR":191.73,"netEUR":160.48,"source":"Booking","room":"","esti":"Не"},{"row":74,"checkIn":"2023-06-05","checkOut":"2023-06-09","nights":4,"grossEUR":111.46,"netEUR":93.3,"source":"Booking","room":"","esti":"Не"},{"row":75,"checkIn":"2023-06-15","checkOut":"2023-06-18","nights":3,"grossEUR":83.11,"netEUR":70.55,"source":"Booking","room":"","esti":"Не"},{"row":76,"checkIn":"2023-06-24","checkOut":"2023-07-08","nights":14,"grossEUR":260.2,"netEUR":217.78,"source":"Booking","room":"","esti":"Не"},{"row":77,"checkIn":"2023-06-27","checkOut":"2023-07-03","nights":6,"grossEUR":156.55,"netEUR":131.03,"source":"Booking","room":"","esti":"Не"},{"row":78,"checkIn":"2023-07-03","checkOut":"2023-07-05","nights":2,"grossEUR":52.18,"netEUR":43.98,"source":"Booking","room":"","esti":"Не"},{"row":79,"checkIn":"2023-07-07","checkOut":"2023-07-09","nights":2,"grossEUR":59.84,"netEUR":50.83,"source":"Booking","room":"","esti":"Не"},{"row":80,"checkIn":"2023-07-10","checkOut":"2023-07-14","nights":4,"grossEUR":110.81,"netEUR":94.07,"source":"Booking","room":"","esti":"Не"},{"row":81,"checkIn":"2023-07-14","checkOut":"2023-07-16","nights":2,"grossEUR":67.84,"netEUR":57.59,"source":"Booking","room":"","esti":"Не"},{"row":82,"checkIn":"2023-07-17","checkOut":"2023-07-19","nights":2,"grossEUR":57.98,"netEUR":48.53,"source":"Booking","room":"","esti":"Не"},{"row":83,"checkIn":"2023-07-18","checkOut":"2023-07-20","nights":2,"grossEUR":55.4,"netEUR":46.37,"source":"Booking","room":"","esti":"Не"},{"row":84,"checkIn":"2023-07-27","checkOut":"2023-07-30","nights":3,"grossEUR":104.44,"netEUR":87.21,"source":"Booking","room":"","esti":"Не"},{"row":85,"checkIn":"2023-08-04","checkOut":"2023-08-06","nights":2,"grossEUR":68.84,"netEUR":57.48,"source":"Booking","room":"","esti":"Не"},{"row":86,"checkIn":"2023-08-11","checkOut":"2023-08-13","nights":2,"grossEUR":72.89,"netEUR":60.86,"source":"Booking","room":"","esti":"Не"},{"row":87,"checkIn":"2023-08-11","checkOut":"2023-08-13","nights":2,"grossEUR":73.5,"netEUR":61.38,"source":"Booking","room":"","esti":"Не"},{"row":88,"checkIn":"2023-08-15","checkOut":"2023-08-20","nights":5,"grossEUR":169.19,"netEUR":141.27,"source":"Booking","room":"","esti":"Не"},{"row":89,"checkIn":"2023-09-04","checkOut":"2023-09-06","nights":2,"grossEUR":142.04,"netEUR":118.88,"source":"Booking","room":"","esti":"Не"},{"row":90,"checkIn":"2023-10-21","checkOut":"2023-10-26","nights":5,"grossEUR":184.07,"netEUR":154.06,"source":"Booking","room":"","esti":"Не"},{"row":91,"checkIn":"2023-10-27","checkOut":"2023-10-29","nights":2,"grossEUR":64.79,"netEUR":54.23,"source":"Booking","room":"","esti":"Не"},{"row":92,"checkIn":"2023-10-28","checkOut":"2023-11-04","nights":7,"grossEUR":215.42,"netEUR":180.31,"source":"Booking","room":"","esti":"Не"},{"row":93,"checkIn":"2023-11-10","checkOut":"2023-11-13","nights":3,"grossEUR":90.42,"netEUR":75.68,"source":"Booking","room":"","esti":"Не"},{"row":94,"checkIn":"2023-11-12","checkOut":"2023-11-14","nights":2,"grossEUR":59.61,"netEUR":49.89,"source":"Booking","room":"","esti":"Не"},{"row":95,"checkIn":"2023-11-24","checkOut":"2023-11-26","nights":2,"grossEUR":117.86,"netEUR":98.65,"source":"Booking","room":"","esti":"Не"},{"row":96,"checkIn":"2023-12-29","checkOut":"2023-12-31","nights":2,"grossEUR":155.23,"netEUR":130.07,"source":"Booking","room":"","esti":"Да"},{"row":97,"checkIn":"2023-12-29","checkOut":"2023-12-31","nights":2,"grossEUR":150.17,"netEUR":125.69,"source":"Booking","room":"","esti":"Да"},{"row":98,"checkIn":"2023-12-31","checkOut":"2024-01-02","nights":2,"grossEUR":155.23,"netEUR":130.07,"source":"Booking","room":"","esti":"Не"},{"row":99,"checkIn":"2023-12-31","checkOut":"2024-01-02","nights":2,"grossEUR":141.07,"netEUR":118.07,"source":"Booking","room":"","esti":"Да"},{"row":100,"checkIn":"2024-01-20","checkOut":"2024-01-24","nights":4,"grossEUR":205.15,"netEUR":172.31,"source":"Booking","room":"","esti":"Да"},{"row":101,"checkIn":"2024-02-03","checkOut":"2024-02-05","nights":2,"grossEUR":102.58,"netEUR":86.16,"source":"Booking","room":"","esti":"Не"},{"row":102,"checkIn":"2024-02-09","checkOut":"2024-02-13","nights":4,"grossEUR":349.52,"netEUR":293.15,"source":"Booking","room":"","esti":"Да"},{"row":103,"checkIn":"2024-02-13","checkOut":"2024-02-16","nights":3,"grossEUR":160.14,"netEUR":134.49,"source":"Booking","room":"","esti":"Не"},{"row":104,"checkIn":"2024-02-17","checkOut":"2024-02-20","nights":3,"grossEUR":144.12,"netEUR":121.08,"source":"Booking","room":"","esti":"Не"},{"row":105,"checkIn":"2024-03-22","checkOut":"2024-03-24","nights":2,"grossEUR":84.67,"netEUR":71.02,"source":"Booking","room":"","esti":"Не"},{"row":106,"checkIn":"2024-06-28","checkOut":"2024-06-30","nights":2,"grossEUR":56.69,"netEUR":47.64,"source":"Booking","room":"","esti":"Да"},{"row":107,"checkIn":"2024-07-03","checkOut":"2024-07-06","nights":3,"grossEUR":88.69,"netEUR":74.51,"source":"Booking","room":"","esti":"Да"},{"row":108,"checkIn":"2024-07-12","checkOut":"2024-07-15","nights":3,"grossEUR":96.3,"netEUR":80.86,"source":"Booking","room":"","esti":"Не"},{"row":109,"checkIn":"2024-07-18","checkOut":"2024-07-21","nights":3,"grossEUR":100.15,"netEUR":84.07,"source":"Booking","room":"","esti":"Не"},{"row":110,"checkIn":"2024-07-20","checkOut":"2024-07-25","nights":5,"grossEUR":132.88,"netEUR":111.33,"source":"Booking","room":"","esti":"Не"},{"row":111,"checkIn":"2024-07-23","checkOut":"2024-07-27","nights":4,"grossEUR":145.13,"netEUR":121.78,"source":"Booking","room":"","esti":"Да"},{"row":112,"checkIn":"2024-07-29","checkOut":"2024-07-31","nights":2,"grossEUR":57.78,"netEUR":48.55,"source":"Booking","room":"","esti":"Не"},{"row":113,"checkIn":"2024-08-02","checkOut":"2024-08-04","nights":2,"grossEUR":63.32,"netEUR":53.17,"source":"Booking","room":"","esti":"Да"},{"row":114,"checkIn":"2024-08-02","checkOut":"2024-08-04","nights":2,"grossEUR":63.69,"netEUR":53.48,"source":"Booking","room":"","esti":"Не"},{"row":115,"checkIn":"2024-08-04","checkOut":"2024-08-06","nights":2,"grossEUR":69.98,"netEUR":58.73,"source":"Booking","room":"","esti":"Не"},{"row":116,"checkIn":"2024-08-05","checkOut":"2024-08-09","nights":4,"grossEUR":140.89,"netEUR":118.25,"source":"Booking","room":"","esti":"Не"},{"row":117,"checkIn":"2024-08-09","checkOut":"2024-08-11","nights":2,"grossEUR":59.36,"netEUR":49.87,"source":"Booking","room":"","esti":"Да"},{"row":118,"checkIn":"2024-08-11","checkOut":"2024-08-15","nights":4,"grossEUR":112.01,"netEUR":93.83,"source":"Booking","room":"","esti":"Не"},{"row":119,"checkIn":"2024-08-14","checkOut":"2024-08-16","nights":2,"grossEUR":76.04,"netEUR":63.79,"source":"Booking","room":"","esti":"Не"},{"row":120,"checkIn":"2024-08-15","checkOut":"2024-08-19","nights":4,"grossEUR":128.11,"netEUR":107.27,"source":"Booking","room":"","esti":"Не"},{"row":121,"checkIn":"2024-08-16","checkOut":"2024-08-18","nights":2,"grossEUR":59.71,"netEUR":50.16,"source":"Booking","room":"","esti":"Да"},{"row":122,"checkIn":"2024-08-19","checkOut":"2024-08-24","nights":5,"grossEUR":149.78,"netEUR":125.82,"source":"Booking","room":"","esti":"Да"},{"row":123,"checkIn":"2024-08-23","checkOut":"2024-08-26","nights":3,"grossEUR":93.18,"netEUR":78.26,"source":"Booking","room":"","esti":"Не"},{"row":124,"checkIn":"2024-09-05","checkOut":"2024-09-08","nights":3,"grossEUR":90.7,"netEUR":76.18,"source":"Booking","room":"","esti":"Не"},{"row":125,"checkIn":"2024-09-06","checkOut":"2024-09-08","nights":2,"grossEUR":71.26,"netEUR":59.81,"source":"Booking","room":"","esti":"Не"},{"row":126,"checkIn":"2024-09-11","checkOut":"2024-09-14","nights":3,"grossEUR":91.02,"netEUR":76.23,"source":"Booking","room":"","esti":"Не"},{"row":127,"checkIn":"2024-09-20","checkOut":"2024-09-21","nights":1,"grossEUR":28.2,"netEUR":23.69,"source":"Booking","room":"","esti":"Не"},{"row":128,"checkIn":"2024-09-21","checkOut":"2024-09-23","nights":2,"grossEUR":60.47,"netEUR":50.79,"source":"Booking","room":"","esti":"Не"},{"row":129,"checkIn":"2024-09-21","checkOut":"2024-09-23","nights":2,"grossEUR":60.47,"netEUR":50.79,"source":"Booking","room":"","esti":"Не"},{"row":130,"checkIn":"2024-09-26","checkOut":"2024-09-28","nights":2,"grossEUR":57.7,"netEUR":48.49,"source":"Booking","room":"","esti":"Не"},{"row":131,"checkIn":"2024-09-28","checkOut":"2024-09-30","nights":2,"grossEUR":58.36,"netEUR":49.03,"source":"Booking","room":"","esti":"Не"},{"row":132,"checkIn":"2024-10-04","checkOut":"2024-10-06","nights":2,"grossEUR":124.24,"netEUR":104.34,"source":"Booking","room":"","esti":"Не"},{"row":133,"checkIn":"2024-10-23","checkOut":"2024-11-01","nights":9,"grossEUR":229.67,"netEUR":192.45,"source":"Booking","room":"","esti":"Не"},{"row":134,"checkIn":"2024-10-26","checkOut":"2024-10-28","nights":2,"grossEUR":61.44,"netEUR":51.6,"source":"Booking","room":"","esti":"Не"},{"row":135,"checkIn":"2024-12-16","checkOut":"2024-12-18","nights":2,"grossEUR":79.15,"netEUR":66.39,"source":"Booking","room":"","esti":"Не"},{"row":136,"checkIn":"2024-12-27","checkOut":"2024-12-30","nights":3,"grossEUR":204.01,"netEUR":170.8,"source":"Booking","room":"","esti":"Да"},{"row":137,"checkIn":"2024-12-28","checkOut":"2024-12-30","nights":2,"grossEUR":115.65,"netEUR":96.87,"source":"Booking","room":"","esti":"Да"},{"row":138,"checkIn":"2024-12-29","checkOut":"2025-01-02","nights":4,"grossEUR":409.03,"netEUR":342.15,"source":"Booking","room":"","esti":"Да"},{"row":139,"checkIn":"2024-12-30","checkOut":"2025-01-02","nights":3,"grossEUR":372.73,"netEUR":312.13,"source":"Booking","room":"","esti":"Да"},{"row":140,"checkIn":"2025-01-02","checkOut":"2025-01-06","nights":4,"grossEUR":276.1,"netEUR":231.14,"source":"Booking","room":"","esti":"Да"},{"row":141,"checkIn":"2025-01-02","checkOut":"2025-01-05","nights":3,"grossEUR":223.64,"netEUR":186.96,"source":"Booking","room":"","esti":"Да"},{"row":142,"checkIn":"2025-01-13","checkOut":"2025-01-16","nights":3,"grossEUR":153.88,"netEUR":128.94,"source":"Booking","room":"","esti":"Не"},{"row":143,"checkIn":"2025-01-23","checkOut":"2025-01-25","nights":2,"grossEUR":117.29,"netEUR":98.31,"source":"Booking","room":"","esti":"Да"},{"row":144,"checkIn":"2025-02-14","checkOut":"2025-02-17","nights":3,"grossEUR":163.2,"netEUR":136.72,"source":"Booking","room":"","esti":"Да"},{"row":145,"checkIn":"2025-02-14","checkOut":"2025-02-16","nights":2,"grossEUR":153.39,"netEUR":128.45,"source":"Booking","room":"","esti":"Не"},{"row":146,"checkIn":"2025-02-14","checkOut":"2025-02-16","nights":2,"grossEUR":125.97,"netEUR":105.55,"source":"Booking","room":"","esti":"Да"},{"row":147,"checkIn":"2025-02-16","checkOut":"2025-02-19","nights":3,"grossEUR":162.45,"netEUR":136.2,"source":"Booking","room":"","esti":"Да"},{"row":148,"checkIn":"2025-02-21","checkOut":"2025-02-23","nights":2,"grossEUR":110.44,"netEUR":92.58,"source":"Booking","room":"","esti":"Не"},{"row":149,"checkIn":"2025-02-28","checkOut":"2025-03-03","nights":3,"grossEUR":362.8,"netEUR":304.04,"source":"Booking","room":"","esti":"Да"},{"row":150,"checkIn":"2025-02-28","checkOut":"2025-03-02","nights":2,"grossEUR":102.31,"netEUR":85.79,"source":"Booking","room":"","esti":"Не"},{"row":151,"checkIn":"2025-06-05","checkOut":"2025-06-08","nights":3,"grossEUR":88.47,"netEUR":74.15,"source":"Booking","room":"","esti":"Не"},{"row":152,"checkIn":"2025-06-20","checkOut":"2025-07-01","nights":11,"grossEUR":324.57,"netEUR":272.03,"source":"Booking","room":"","esti":"Да"},{"row":153,"checkIn":"2025-06-21","checkOut":"2025-06-29","nights":8,"grossEUR":236.05,"netEUR":197.84,"source":"Booking","room":"","esti":"Не"},{"row":154,"checkIn":"2025-07-10","checkOut":"2025-07-13","nights":3,"grossEUR":103.75,"netEUR":87.19,"source":"Booking","room":"","esti":"Не"},{"row":155,"checkIn":"2025-07-12","checkOut":"2025-07-26","nights":14,"grossEUR":680.02,"netEUR":570.39,"source":"Booking","room":"","esti":"Не"},{"row":156,"checkIn":"2025-07-19","checkOut":"2025-07-22","nights":3,"grossEUR":90.5,"netEUR":75.85,"source":"Booking","room":"","esti":"Не"},{"row":157,"checkIn":"2025-07-29","checkOut":"2025-07-31","nights":2,"grossEUR":160.14,"netEUR":134.45,"source":"Booking","room":"","esti":"Не"},{"row":158,"checkIn":"2025-08-17","checkOut":"2025-08-19","nights":2,"grossEUR":71.99,"netEUR":60.48,"source":"Booking","room":"Ап1","esti":"Не"},{"row":159,"checkIn":"2025-09-12","checkOut":"2025-09-14","nights":2,"grossEUR":93.87,"netEUR":78.75,"source":"Booking","room":"Ап1","esti":"Не"},{"row":160,"checkIn":"2025-12-26","checkOut":"2025-12-28","nights":2,"grossEUR":181.82,"netEUR":146.8,"source":"Booking","room":"Ап1","esti":"Да"},{"row":161,"checkIn":"2025-12-27","checkOut":"2025-12-29","nights":2,"grossEUR":181.82,"netEUR":146.8,"source":"Booking","room":"Ап1","esti":"Да"},{"row":162,"checkIn":"2025-12-31","checkOut":"2026-01-02","nights":2,"grossEUR":291.23,"netEUR":234.89,"source":"Booking","room":"Ап1, Ап2","esti":"Да"},{"row":163,"checkIn":"2025-12-31","checkOut":"2026-01-02","nights":2,"grossEUR":194.29,"netEUR":156.84,"source":"Booking","room":"Кух1","esti":"Не"},{"row":164,"checkIn":"2026-01-02","checkOut":"2026-01-05","nights":3,"grossEUR":580.02,"netEUR":468.24,"source":"Booking","room":"Ап1, Ап2","esti":"Да"},{"row":165,"checkIn":"2026-01-02","checkOut":"2026-01-06","nights":4,"grossEUR":381.0,"netEUR":307.58,"source":"Booking","room":"Кух1","esti":"Не"},{"row":166,"checkIn":"2026-01-16","checkOut":"2026-01-18","nights":2,"grossEUR":140.2,"netEUR":113.74,"source":"Booking","room":"Ап1","esti":"Не"},{"row":167,"checkIn":"2026-01-16","checkOut":"2026-01-18","nights":2,"grossEUR":122.8,"netEUR":99.3,"source":"Booking","room":"Ап1","esti":"Не"},{"row":168,"checkIn":"2026-01-24","checkOut":"2026-01-28","nights":4,"grossEUR":235.08,"netEUR":190.11,"source":"Booking","room":"Ап1","esti":"Не"},{"row":169,"checkIn":"2026-02-13","checkOut":"2026-02-15","nights":2,"grossEUR":127.0,"netEUR":102.67,"source":"Booking","room":"Ап1","esti":"Да"},{"row":170,"checkIn":"2026-02-14","checkOut":"2026-02-21","nights":7,"grossEUR":957.64,"netEUR":773.98,"source":"Booking","room":"Ап1, Кух1","esti":"Не"},{"row":171,"checkIn":"2026-02-15","checkOut":"2026-02-22","nights":7,"grossEUR":417.99,"netEUR":338.02,"source":"Booking","room":"Ап1","esti":"Не"},{"row":172,"checkIn":"2026-02-21","checkOut":"2026-02-23","nights":2,"grossEUR":127.0,"netEUR":102.67,"source":"Booking","room":"Ап1","esti":"Не"},{"row":173,"checkIn":"2026-06-24","checkOut":"2026-06-29","nights":5,"grossEUR":226.0,"netEUR":182.48,"source":"Booking","room":"Кух1","esti":"Да"},{"row":174,"checkIn":"2026-06-28","checkOut":"2026-07-02","nights":4,"grossEUR":150.76,"netEUR":123.12,"source":"Booking","room":"Ап1","esti":"Да"},{"row":175,"checkIn":"2026-07-03","checkOut":"2026-07-05","nights":2,"grossEUR":71.0,"netEUR":57.6,"source":"Booking","room":"Ап2","esti":"Да"},{"row":176,"checkIn":"2026-07-03","checkOut":"2026-07-05","nights":2,"grossEUR":149.4,"netEUR":120.71,"source":"Booking","room":"Ап1, Кух1","esti":"Не"},{"row":177,"checkIn":"2026-07-10","checkOut":"2026-07-13","nights":3,"grossEUR":129.25,"netEUR":104.7,"source":"Booking","room":"Кух1","esti":"Да"},{"row":178,"checkIn":"2026-07-10","checkOut":"2026-07-12","nights":2,"grossEUR":74.0,"netEUR":60.01,"source":"Booking","room":"Ап1","esti":"Да"},{"row":179,"checkIn":"2026-07-10","checkOut":"2026-07-12","nights":2,"grossEUR":74.0,"netEUR":60.01,"source":"Booking","room":"Ап2","esti":"Не"},{"row":180,"checkIn":"2026-07-12","checkOut":"2026-07-14","nights":2,"grossEUR":79.4,"netEUR":64.58,"source":"Booking","room":"Ап1","esti":"Да"},{"row":181,"checkIn":"2026-07-13","checkOut":"2026-07-14","nights":1,"grossEUR":46.0,"netEUR":37.25,"source":"Booking","room":"Ап2","esti":"Да"},{"row":182,"checkIn":"2026-07-15","checkOut":"2026-07-20","nights":5,"grossEUR":185.0,"netEUR":150.03,"source":"Booking","room":"Ап1","esti":"Да"},{"row":183,"checkIn":"2026-07-16","checkOut":"2026-07-18","nights":2,"grossEUR":74.0,"netEUR":60.01,"source":"Booking","room":"Ап2","esti":"Не"},{"row":184,"checkIn":"2026-07-18","checkOut":"2026-07-21","nights":3,"grossEUR":111.0,"netEUR":90.01,"source":"Booking","room":"Ап2","esti":"Не"},{"row":185,"checkIn":"2026-07-21","checkOut":"2026-07-25","nights":4,"grossEUR":175.0,"netEUR":141.76,"source":"Booking","room":"Кух1","esti":"Да"},{"row":186,"checkIn":"2026-07-24","checkOut":"2026-07-26","nights":2,"grossEUR":74.0,"netEUR":60.01,"source":"Booking","room":"Ап1","esti":"Да"},{"row":187,"checkIn":"2026-07-25","checkOut":"2026-07-28","nights":3,"grossEUR":147.0,"netEUR":119.32,"source":"Booking","room":"Кух1","esti":"Не"},{"row":188,"checkIn":"2026-07-26","checkOut":"2026-07-30","nights":4,"grossEUR":112.04,"netEUR":91.07,"source":"Booking","room":"Ап1","esti":"Не"},{"row":189,"checkIn":"2026-07-29","checkOut":"2026-07-31","nights":2,"grossEUR":80.0,"netEUR":80.0,"source":"Директна","room":"Ап2","esti":"Не"},{"row":190,"checkIn":"2026-07-31","checkOut":"2026-08-02","nights":2,"grossEUR":82.0,"netEUR":66.45,"source":"Booking","room":"Ап2","esti":"Да"},{"row":191,"checkIn":"2026-08-01","checkOut":"2026-08-03","nights":2,"grossEUR":82.0,"netEUR":66.45,"source":"Booking","room":"Ап1","esti":"Да"},{"row":192,"checkIn":"2026-08-02","checkOut":"2026-08-04","nights":2,"grossEUR":90.0,"netEUR":73.12,"source":"Booking","room":"Ап2","esti":"Да"},{"row":193,"checkIn":"2026-08-03","checkOut":"2026-08-07","nights":4,"grossEUR":200.0,"netEUR":200.0,"source":"Директна","room":"Кух1","esti":"Не"},{"row":194,"checkIn":"2026-08-03","checkOut":"2026-08-06","nights":3,"grossEUR":117.0,"netEUR":94.85,"source":"Booking","room":"Ап1","esti":"Да"},{"row":195,"checkIn":"2026-08-04","checkOut":"2026-08-06","nights":2,"grossEUR":82.0,"netEUR":66.45,"source":"Booking","room":"Ап2","esti":"Да"},{"row":196,"checkIn":"2026-08-06","checkOut":"2026-08-09","nights":3,"grossEUR":147.42,"netEUR":119.99,"source":"Booking","room":"Ап1","esti":"Да"},{"row":197,"checkIn":"2026-08-06","checkOut":"2026-08-08","nights":2,"grossEUR":80.0,"netEUR":80.0,"source":"Директна","room":"Кух2","esti":"Не"},{"row":198,"checkIn":"2026-08-07","checkOut":"2026-08-09","nights":2,"grossEUR":80.0,"netEUR":80.0,"source":"Директна","room":"Ап2","esti":"Не"},{"row":199,"checkIn":"2026-08-08","checkOut":"2026-08-10","nights":2,"grossEUR":92.0,"netEUR":74.5,"source":"Booking","room":"Кух2","esti":"Не"},{"row":200,"checkIn":"2026-08-09","checkOut":"2026-08-13","nights":4,"grossEUR":175.0,"netEUR":141.76,"source":"Booking","room":"Кух1","esti":"Не"},{"row":201,"checkIn":"2026-08-10","checkOut":"2026-08-13","nights":3,"grossEUR":103.77,"netEUR":83.51,"source":"Booking","room":"Ап2","esti":"Да"},{"row":202,"checkIn":"2026-08-11","checkOut":"2026-08-15","nights":4,"grossEUR":179.12,"netEUR":144.12,"source":"Booking","room":"Кух2","esti":"Да"},{"row":203,"checkIn":"2026-08-13","checkOut":"2026-08-15","nights":2,"grossEUR":74.0,"netEUR":60.01,"source":"Booking","room":"Ап1","esti":"Не"},{"row":204,"checkIn":"2026-08-16","checkOut":"2026-08-19","nights":3,"grossEUR":105.6,"netEUR":85.67,"source":"Booking","room":"Ап1","esti":"Не"},{"row":205,"checkIn":"2026-08-16","checkOut":"2026-08-22","nights":6,"grossEUR":211.2,"netEUR":171.33,"source":"Booking","room":"Ап2","esti":"Да"},{"row":206,"checkIn":"2026-08-16","checkOut":"2026-08-20","nights":4,"grossEUR":157.92,"netEUR":128.0,"source":"Booking","room":"Кух2","esti":"Да"},{"row":207,"checkIn":"2026-08-20","checkOut":"2026-08-23","nights":3,"grossEUR":131.25,"netEUR":106.31,"source":"Booking","room":"Кух1","esti":"Да"},{"row":208,"checkIn":"2026-08-20","checkOut":"2026-08-22","nights":3,"grossEUR":120.0,"netEUR":120.0,"source":"Директна","room":"Ап1","esti":"Не"},{"row":209,"checkIn":"2026-08-21","checkOut":"2026-08-23","nights":2,"grossEUR":83.0,"netEUR":67.25,"source":"Booking","room":"Кух2","esti":"Да"},{"row":210,"checkIn":"2026-08-23","checkOut":"2026-08-26","nights":3,"grossEUR":139.8,"netEUR":113.52,"source":"Booking","room":"Кух1","esti":"Не"},{"row":211,"checkIn":"2026-08-24","checkOut":"2026-08-28","nights":5,"grossEUR":200.0,"netEUR":200.0,"source":"Директна","room":"Ап2","esti":"Не"},{"row":212,"checkIn":"2026-08-25","checkOut":"2026-08-27","nights":2,"grossEUR":74.0,"netEUR":60.01,"source":"Booking","room":"Ап1","esti":"Не"},{"row":213,"checkIn":"2026-08-26","checkOut":"2026-08-31","nights":5,"grossEUR":197.4,"netEUR":160.01,"source":"Booking","room":"Кух2","esti":"Не"},{"row":214,"checkIn":"2026-08-26","checkOut":"2026-08-29","nights":3,"grossEUR":131.25,"netEUR":106.31,"source":"Booking","room":"Кух1","esti":"Да"},{"row":215,"checkIn":"2026-08-28","checkOut":"2026-08-30","nights":2,"grossEUR":74.0,"netEUR":60.01,"source":"Booking","room":"Ап1","esti":"Да"},{"row":216,"checkIn":"2026-08-29","checkOut":"2026-09-03","nights":5,"grossEUR":176.0,"netEUR":142.78,"source":"Booking","room":"Ап2","esti":"Не"},{"row":217,"checkIn":"2026-08-30","checkOut":"2026-09-02","nights":3,"grossEUR":131.25,"netEUR":106.31,"source":"Booking","room":"Кух1","esti":"Да"},{"row":218,"checkIn":"2026-08-30","checkOut":"2026-09-04","nights":5,"grossEUR":176.0,"netEUR":142.78,"source":"Booking","room":"Ап1","esti":"Не"},{"row":219,"checkIn":"2026-09-03","checkOut":"2026-09-07","nights":4,"grossEUR":157.92,"netEUR":127.56,"source":"Booking","room":"Кух2","esti":"Да"},{"row":220,"checkIn":"2026-09-08","checkOut":"2026-09-10","nights":3,"grossEUR":120.0,"netEUR":120.0,"source":"Директна","room":"Кух2","esti":"Не"},{"row":221,"checkIn":"2026-09-04","checkOut":"2026-09-05","nights":1,"grossEUR":40.0,"netEUR":40.0,"source":"Директна","room":"Ап1","esti":"Не"},{"row":222,"checkIn":"2026-09-05","checkOut":"2026-09-07","nights":2,"grossEUR":80.0,"netEUR":80.0,"source":"Директна","room":"Кух1","esti":"Не"},{"row":223,"checkIn":"2026-09-04","checkOut":"2026-09-07","nights":3,"grossEUR":105.6,"netEUR":85.67,"source":"Booking","room":"Ап1","esti":"Да"},{"row":224,"checkIn":"2026-09-11","checkOut":"2026-09-13","nights":2,"grossEUR":83.0,"netEUR":67.25,"source":"Booking","room":"Кух2","esti":"Да"},{"row":225,"checkIn":"2026-09-11","checkOut":"2026-09-14","nights":3,"grossEUR":105.6,"netEUR":85.67,"source":"Booking","room":"Ап2","esti":"Да"},{"row":226,"checkIn":"2026-09-11","checkOut":"2026-09-13","nights":2,"grossEUR":92.0,"netEUR":74.5,"source":"Booking","room":"Кух1","esti":"Да"},{"row":227,"checkIn":"2026-09-12","checkOut":"2026-09-14","nights":2,"grossEUR":71.0,"netEUR":57.6,"source":"Booking","room":"Ап1","esti":"Да"},{"row":228,"checkIn":"2026-09-16","checkOut":"2026-09-19","nights":3,"grossEUR":111.0,"netEUR":90.01,"source":"Booking","room":"Ап2","esti":"Не"},{"row":229,"checkIn":"2026-09-17","checkOut":"2026-09-19","nights":2,"grossEUR":74.0,"netEUR":59.79,"source":"Booking","room":"Ап1","esti":"Да"},{"row":230,"checkIn":"2026-09-18","checkOut":"2026-09-20","nights":2,"grossEUR":83.0,"netEUR":67.25,"source":"Booking","room":"Кух2","esti":"Да"},{"row":231,"checkIn":"2026-09-19","checkOut":"2026-09-22","nights":3,"grossEUR":105.6,"netEUR":85.67,"source":"Booking","room":"Ап2","esti":"Да"},{"row":232,"checkIn":"2026-09-30","checkOut":"2026-10-05","nights":5,"grossEUR":171.5,"netEUR":139.16,"source":"Booking","room":"Кух2","esti":"Да"},{"row":233,"checkIn":"2026-10-02","checkOut":"2026-10-04","nights":2,"grossEUR":56.0,"netEUR":45.3,"source":"Booking","room":"Ап2","esti":"Да"},{"row":234,"checkIn":"2026-10-02","checkOut":"2026-10-04","nights":2,"grossEUR":56.0,"netEUR":45.3,"source":"Booking","room":"Ап1","esti":"Да"},{"row":235,"checkIn":"2026-10-05","checkOut":"2026-10-08","nights":3,"grossEUR":79.95,"netEUR":65.02,"source":"Booking","room":"Ап1","esti":""},{"row":236,"checkIn":"2026-10-06","checkOut":"2026-10-08","nights":2,"grossEUR":56.0,"netEUR":45.3,"source":"Booking","room":"Ап2","esti":""},{"row":237,"checkIn":"2026-10-08","checkOut":"2026-10-10","nights":2,"grossEUR":56.0,"netEUR":45.3,"source":"Booking","room":"Кух2","esti":""},{"row":238,"checkIn":"2026-10-09","checkOut":"2026-10-11","nights":2,"grossEUR":60.0,"netEUR":60.0,"source":"Директна","room":"Ап2","esti":""},{"row":239,"checkIn":"2026-10-10","checkOut":"2026-10-16","nights":6,"grossEUR":205.5,"netEUR":166.75,"source":"Booking","room":"Кух1","esti":""},{"row":240,"checkIn":"2026-10-11","checkOut":"2026-10-13","nights":2,"grossEUR":56.0,"netEUR":45.3,"source":"Booking","room":"Ап1","esti":""},{"row":241,"checkIn":"2026-10-14","checkOut":"2026-10-21","nights":7,"grossEUR":206.01,"netEUR":166.61,"source":"Booking","room":"Кух2","esti":""},{"row":242,"checkIn":"2026-10-15","checkOut":"2026-10-17","nights":2,"grossEUR":56.0,"netEUR":45.52,"source":"Booking","room":"Ап2","esti":""},{"row":243,"checkIn":"2026-10-16","checkOut":"2026-10-18","nights":2,"grossEUR":72.0,"netEUR":58.4,"source":"Booking","room":"Кух1","esti":""},{"row":244,"checkIn":"2026-10-19","checkOut":"2026-10-21","nights":2,"grossEUR":72.0,"netEUR":58.4,"source":"Booking","room":"Кух1","esti":""},{"row":245,"checkIn":"2026-11-20","checkOut":"2026-10-24","nights":4,"grossEUR":106.6,"netEUR":86.69,"source":"Booking","room":"Ап2","esti":""},{"row":246,"checkIn":"2026-10-22","checkOut":"2026-10-25","nights":3,"grossEUR":121.77,"netEUR":99.01,"source":"Booking","room":"Кух1","esti":""},{"row":247,"checkIn":"2026-10-21","checkOut":"2026-10-23","nights":2,"grossEUR":56.0,"netEUR":45.52,"source":"Booking","room":"Ап1","esti":""},{"row":248,"checkIn":"2026-10-28","checkOut":"2026-10-30","nights":2,"grossEUR":56.0,"netEUR":45.52,"source":"Booking","room":"Ап1","esti":""},{"row":249,"checkIn":"2026-10-31","checkOut":"2026-11-02","nights":2,"grossEUR":56.0,"netEUR":45.52,"source":"Booking","room":"Ап2","esti":""},{"row":250,"checkIn":"2026-11-06","checkOut":"2026-11-09","nights":3,"grossEUR":79.95,"netEUR":65.02,"source":"Booking","room":"Ап1","esti":""},{"row":251,"checkIn":"2026-11-09","checkOut":"2026-11-11","nights":2,"grossEUR":56.0,"netEUR":45.3,"source":"Booking","room":"Ап2","esti":""},{"row":252,"checkIn":"2026-11-10","checkOut":"2026-11-14","nights":4,"grossEUR":106.6,"netEUR":86.69,"source":"Booking","room":"Ап1","esti":""},{"row":253,"checkIn":"2026-11-16","checkOut":"2026-11-18","nights":2,"grossEUR":72.0,"netEUR":58.4,"source":"Booking","room":"Кух1","esti":""},{"row":254,"checkIn":"2026-11-19","checkOut":"2026-11-23","nights":4,"grossEUR":141.76,"netEUR":115.43,"source":"Booking","room":"Ап2","esti":""},{"row":255,"checkIn":"2026-11-19","checkOut":"2026-11-22","nights":3,"grossEUR":195.54,"netEUR":158.07,"source":"Booking","room":"Кух1, Кух2","esti":""},{"row":256,"checkIn":"2026-11-22","checkOut":"2026-11-26","nights":4,"grossEUR":112.0,"netEUR":91.04,"source":"Booking","room":"Ап1","esti":""},{"row":257,"checkIn":"2026-11-27","checkOut":"2026-11-29","nights":2,"grossEUR":64.1,"netEUR":52.48,"source":"Booking","room":"Ап1","esti":""},{"row":258,"checkIn":"2026-12-30","checkOut":"2027-01-03","nights":4,"grossEUR":920.0,"netEUR":742.36,"source":"Booking","room":"Кух1","esti":""}],"prices":[{"name":"Лято и есен 2026","from":"2026-06-01","to":"2026-11-30","days":"всички","ap":40,"kuh":45,"min":1},{"name":"Коледа","from":"2026-12-20","to":"2026-12-29","days":"всички","ap":95,"kuh":105,"min":2},{"name":"Нова година","from":"2026-12-30","to":"2027-01-03","days":"всички","ap":135,"kuh":145,"min":3},{"name":"Ски сезон, делник","from":"2027-01-04","to":"2027-03-31","days":"нд–чт","ap":50,"kuh":58,"min":2},{"name":"Ски сезон, уикенд","from":"2027-01-04","to":"2027-03-31","days":"пт–сб","ap":62,"kuh":70,"min":2},{"name":"Късна зима","from":"2027-04-01","to":"2027-04-10","days":"всички","ap":45,"kuh":52,"min":2},{"name":"Пролет","from":"2027-04-11","to":"2027-05-31","days":"всички","ap":40,"kuh":45,"min":2},{"name":"Лято 2027","from":"2027-06-01","to":"2027-08-31","days":"всички","ap":40,"kuh":45,"min":1},{"name":"Есен 2027","from":"2027-09-01","to":"2027-11-30","days":"всички","ap":40,"kuh":45,"min":1}]};
+// Разходи на апартамент-нощ. Промени тук, ако се сменят.
+const COST={base:5.08,winter:3.33,shoulder:1.67,vat:.20,vatFrom:'2026-06-01'};
+const ROOMS=['Ап1','Ап2','Кух1','Кух2'],MN=['Яну','Фев','Мар','Апр','Май','Юни','Юли','Авг','Сеп','Окт','Ное','Дек'],DAY=864e5;
+const $=i=>document.getElementById(i),P=s=>Date.parse(s+'T00:00:00Z'),I=t=>new Date(t).toISOString().slice(0,10);
+const f0=n=>Math.round(n).toLocaleString('bg-BG'),eur=n=>f0(n)+' €',e1=n=>n.toLocaleString('bg-BG',{minimumFractionDigits:1,maximumFractionDigits:1})+' €',pc=n=>(n*100).toFixed(n<.1?1:0).replace('.',',')+'%';
+const dm=t=>I(t).slice(8)+'.'+I(t).slice(5,7),dmy=t=>dm(t)+'.'+I(t).slice(0,4);
+const now=new Date(),TODAY=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()),CY=now.getFullYear();
+let R=[],N=[],SK=[],PR=[],V=0,SEL=null;
+const roomsOf=r=>(r.room||'').split(',').map(s=>s.trim()).filter(Boolean);
+const direct=r=>r.source?/дир/i.test(r.source):r.grossEUR>0&&r.grossEUR-r.netEUR<.01;
+function load(d){
+  V=d.version||2;SK=d.skipped||[];PR=(d.prices&&d.prices.length?d.prices:SNAP.prices).map(p=>({...p,a:P(p.from),b:P(p.to)}));R=d.reservations.map(r=>({...r,t:P(r.checkIn)}));N=[];
+  R.forEach(r=>{const rs=roomsOf(r),k=rs.length||1;
+    for(let i=0;i<r.nights;i++){const t=r.t+i*DAY,m=+I(t).slice(5,7);
+      for(let j=0;j<k;j++){const g=r.grossEUR/r.nights/k,n=r.netEUR/r.nights/k;
+        const c=COST.base+(m==12||m<4?COST.winter:m==11||m==4?COST.shoulder:0)+(I(t)>=COST.vatFrom?(g-n)*COST.vat:0);
+        N.push({t,y:+I(t).slice(0,4),m,g,n,p:n-c,room:rs[j]||'',r})}}});
 }
+const WE=t=>{const w=new Date(t).getUTCDay();return w==5||w==6};
+const priceAt=t=>PR.find(p=>t>=p.a&&t<=p.b&&(/^вс/.test(p.days)||/^пт/.test(p.days)==WE(t)));
+const target=(t,room)=>{const p=priceAt(t);return p?(/^Кух/.test(room)?p.kuh:p.ap):0};
+const agg=a=>{const s={k:a.length,g:0,n:0,p:0};a.forEach(x=>{s.g+=x.g;s.n+=x.n;s.p+=x.p});s.adr=s.k?s.g/s.k:0;return s};
+const between=(a,b)=>N.filter(x=>x.t>=a&&x.t<=b);
+const table=(h,rows,tot)=>'<table><thead><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr'+(tot&&i==rows.length-1?' class="tot"':'')+'>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
 
-// ── CONFIG ───────────────────────────────────────────────────────────────
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw4yn6Q3WVczIvq1Mg1lBfLsE9qBFYJOdX2lAIrJ9JW-fVN1OKK8HFnORubjJmLlz8a/exec';
-
-// ── CHART.JS DEFAULTS ────────────────────────────────────────────────────
-Chart.defaults.color = '#8899b8';
-Chart.defaults.borderColor = '#1e3058';
-Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
-Chart.defaults.font.size = 11;
-
-function fmt(n) {
-  return new Intl.NumberFormat('bg-BG', {minimumFractionDigits:0, maximumFractionDigits:0}).format(n);
+function upcoming(){
+  let h='';const days=[...Array(28)].map((_,i)=>TODAY+i*DAY);let busy=0;
+  for(const b of [days.slice(0,14),days.slice(14)]){
+    h+='<div class="cal"><span></span>'+b.map((t,i)=>{const w=new Date(t).getUTCDay();return `<span class="${w==5||w==6?'we':''}">${+I(t).slice(8)}<br>${['нд','пн','вт','ср','чт','пт','сб'][w]}</span>`}).join('');
+    for(const rm of ROOMS){h+=`<span class="rm">${rm}</span>`+b.map(t=>{const x=N.find(n=>n.t==t&&n.room==rm);if(x)busy++;return `<i class="${x?'b':''}" data-tip="${rm}, ${dmy(t)}\n${x?'Заето, '+e1(x.g)+' бруто':target(t,rm)?'Свободно, цел '+target(t,rm)+' €':'Свободно, няма цел'}">${x?'':target(t,rm)||''}</i>`}).join('')}
+    h+='</div>'}
+  $('cal').innerHTML=h;
+  $('nextNote').textContent=`${dm(days[0])} до ${dmy(days[27])}: заети ${busy} от 112 апартамент-нощи (${pc(busy/112)}). Числата са целевата цена на свободните нощи.`;
+  const a=R.filter(r=>r.t+r.nights*DAY>TODAY).sort((x,y)=>x.t-y.t);
+  $('arr').innerHTML=a.length?table(['Настаняване','Нощи','Стая','Бруто','На нощ'],a.map(r=>[dmy(r.t),r.nights,r.room||'?',eur(r.grossEUR),eur(r.grossEUR/r.nights)])):'<p class="note">Няма записани предстоящи резервации.</p>';
 }
-function fmtEur(n) { return fmt(n) + '€'; }
-function fmtPct(n) { return n.toFixed(1) + '%'; }
-
-// ── GLOBAL STATE ─────────────────────────────────────────────────────────
-let ANNUAL = [];
-let MONTHLY = [];
-let LOS_DATA = [];
-let BY_ROOM = [];
-let TOTALS = {};
-let RESERVATIONS = [];
-let charts = {};
-
-// ── FETCH & INIT ─────────────────────────────────────────────────────────
-async function loadDashboard() {
-  try {
-    const res = await fetch(SCRIPT_URL + '?action=getDashboardData', {
-      method: 'GET',
-      redirect: 'follow'
-    });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const json = await res.json();
-    if (!json.ok) throw new Error(json.error || 'Unknown error from Apps Script');
-
-    ANNUAL = json.data.annual;
-    MONTHLY = json.data.monthly;
-    LOS_DATA = json.data.los;
-    BY_ROOM = json.data.byRoom || [];
-    TOTALS = json.data.totals;
-    RESERVATIONS = json.data.reservations || [];
-
-    renderDashboard();
-
-    document.getElementById('loadingOverlay').style.display = 'none';
-    document.getElementById('mainContent').style.display = 'block';
-  } catch (err) {
-    showError(err.message || String(err));
-  }
+function commRate(){const a=N.filter(x=>x.t>=TODAY-365*DAY&&x.t<TODAY&&!direct(x.r)),s=agg(a);return s.g?1-s.n/s.g:.188}
+function prices(){
+  const c=commRate(),cost=p=>{const m=+p.from.slice(5,7);return COST.base+(m==12||m<4?COST.winter:m==11||m==4?COST.shoulder:0)},net=(v,p)=>v*(1-c*(1+COST.vat))-cost(p);
+  const a=PR.filter(p=>p.b>=TODAY).sort((x,y)=>x.a-y.a||(/^пт/.test(x.days)?1:-1));
+  $('pNote').textContent=`От таба „Цени“ в таблицата. Чистото е оценка на нощ след ${(c*100).toFixed(1).replace('.',',')}% комисиона, ДДС върху нея и разходи, без отстъпки.`;
+  $('prices').innerHTML=a.length?table(['Период','Ап','Чисто','Кух','Чисто'],a.map(p=>[`${p.name}${p.a<=TODAY?' (сега)':''}<br><span style="color:var(--mute);font-size:12px">${dm(p.a)} до ${dmy(p.b)}${p.min?'<br>мин. '+p.min+(p.min==1?' нощ':' нощи'):''}</span>`,p.ap+' €',eur(net(p.ap,p)),p.kuh+' €',eur(net(p.kuh,p))])):'<p class="note">Няма въведени бъдещи цени.</p>';
+  const g={};N.forEach(x=>{const t=x.room&&target(x.t,x.room);if(!t)return;const k=I(x.t).slice(0,7),z=g[k]=g[k]||{c:0,t:0,g:0};z.c++;z.t+=t;z.g+=x.g});
+  const ks=Object.keys(g).sort().slice(-12);
+  if(!ks.length){$('tNote').textContent='Още няма продадени нощи в периоди с целева цена.';$('cTar').innerHTML='';return}
+  const T=ks.map(k=>g[k].t/g[k].c),G=ks.map(k=>g[k].g/g[k].c),past=ks.filter(k=>k<I(TODAY).slice(0,7)),q=k=>past.reduce((s,m)=>s+g[m][k],0);
+  $('tNote').textContent=past.length?`За приключилите месеци постигнатата цена е ${Math.abs((q('g')/q('t')-1)*100).toFixed(0)}% ${q('g')<q('t')?'под':'над'} целевата. Сравняват се само продадените нощи.`:'Сравняват се само продадените нощи.';
+  bars('cTar',G,T,Math.ceil(Math.max(...T,...G)/40)*40,' €',{lab:ks.map(k=>MN[+k.slice(5)-1]+(ks.length>8?'':' '+k.slice(2,4))),a:'Постигната',b:'Целева'});
 }
-
-function showError(msg) {
-  const overlay = document.getElementById('loadingOverlay');
-  overlay.innerHTML = `
-    <div class="error-box">
-      <h3>⚠️ Неуспешно зареждане на данни</h3>
-      <p>${msg}</p>
-      <p style="margin-top:8px">Провери дали Google Sheets файлът е достъпен и Apps Script е публикуван правилно.</p>
-      <button class="retry-btn" onclick="location.reload()">Опитай отново</button>
-    </div>
-  `;
+function weekdays(){
+  const s=y=>{const a=Date.UTC(y,0,1),e=y==CY?TODAY-DAY:Date.UTC(y,11,31),d=Array(7).fill(0),n=Array(7).fill(0),i=t=>(new Date(t).getUTCDay()+6)%7;for(let t=a;t<=e;t+=DAY)d[i(t)]+=4;N.forEach(x=>{if(x.t>=a&&x.t<=e)n[i(x.t)]++});return n.map((v,k)=>d[k]?v/d[k]*100:0)};
+  const A=s(SEL),B=s(SEL-1),wk=(A[0]+A[1]+A[2]+A[3]+A[6])/5,we=(A[4]+A[5])/2;
+  $('wNote').textContent=`Проведени нощи през ${SEL}. Делник (нд–чт) ${pc(wk/100)}, уикенд (пт–сб) ${pc(we/100)}.`;
+  bars('cWd',A,B,Math.max(20,Math.ceil(Math.max(...A,...B)/20)*20),'%',{lab:['пн','вт','ср','чт','пт','сб','нд'],a:SEL,b:SEL-1});
 }
-
-// ── MAIN RENDER ──────────────────────────────────────────────────────────
-function renderDashboard() {
-  renderHero();
-  renderKPIs();
-  renderAnnualChart();
-  renderAvgNightChart();
-  renderMonthlyResChart();
-  renderMonthlyAvgChart();
-  renderHeatmap();
-  renderAnnualTable();
-  renderLOSCharts();
-  renderLOSTag();
-  renderRoomCharts();
-  renderSweetSpot();
-  renderEsti();
-  renderEstiTrend();
-  renderChildrenAnalysis();
-  renderRunRate();
-  renderFooter();
-
-  const years = ANNUAL.map(a => a.year.replace('*',''));
-  const yearRange = years.length > 0 ? (years[0] + '–' + years[years.length-1]) : '';
-  document.getElementById('dataBadge').textContent = TOTALS.res + ' резервации · ' + yearRange;
-
-  // Setup year filter buttons dynamically based on available years
-  setupYearFilter();
+function lead(){
+  const a=R.filter(r=>r.booked&&P(r.booked)<=r.t).map(r=>({d:(r.t-P(r.booked))/DAY,r}));$('leadS').hidden=a.length<10;if(a.length<10)return;
+  $('leadNote').textContent=`${a.length} резервации с попълнена дата на резервация.`;
+  $('lead').innerHTML=table(['Дни преди настаняване','Резервации','Дял','Бруто на нощ'],[[0,3],[4,14],[15,30],[31,60],[61,9999]].map(([x,y])=>{const s=a.filter(z=>z.d>=x&&z.d<=y),n=s.reduce((q,z)=>q+z.r.nights,0);return[y>999?'над 60':x+' до '+y,s.length,pc(s.length/a.length),n?eur(s.reduce((q,z)=>q+z.r.grossEUR,0)/n):'няма']}));
 }
-
-function renderLOSTag() {
-  const el = document.getElementById('losTag');
-  if (el) el.textContent = TOTALS.res + ' резерв.';
+function kpis(){
+  const y=SEL,cur=y==CY,end=cur?TODAY-DAY:Date.UTC(y,11,31),s=Date.UTC(y,0,1);
+  const e=new Date(end),pend=Date.UTC(y-1,e.getUTCMonth(),e.getUTCDate());
+  const a=agg(between(s,end)),b=agg(between(Date.UTC(y-1,0,1),pend));
+  const oc=x=>x.k/(4*((end-s)/DAY+1));
+  const d=(v,w,abs)=>{if(!b.k)return 'няма база за сравнение';const q=abs?(v-w)*100:(v/w-1)*100;return `<span class="${q>=0?'up':'dn'}">${q>=0?'▲ +':'▼ −'}${Math.abs(q).toFixed(abs?1:0).replace('.',',')}${abs?' пр. п.':'%'}</span> спрямо ${y-1}`};
+  $('kNote').textContent=cur?`Проведени нощи от 01.01 до ${dmy(end)}, сравнени със същия период на ${y-1}.`:`Цялата ${y} спрямо цялата ${y-1}.`;
+  $('kpis').innerHTML=[['Брутен приход',eur(a.g),d(a.g,b.g)],['Нето след комисиона',eur(a.n),d(a.n,b.n)],['Печалба след разходи (оценка)',eur(a.p),a.k?e1(a.p/a.k)+' на нощ':''],['Заетост',pc(oc(a)),d(oc(a),b.k/(4*((pend-Date.UTC(y-1,0,1))/DAY+1)),1)],['Средна цена на нощ',e1(a.adr),d(a.adr,b.adr)],['Апартамент-нощи',f0(a.k),d(a.k,b.k)]].map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="d">${k[2]}</div></div>`).join('');
 }
-
-function renderEsti() {
-  if (!RESERVATIONS || RESERVATIONS.length === 0) return;
-  const withEsti = RESERVATIONS.filter(r => r.esti === 'Да' || r.esti === 'Не');
-  const yesCount = RESERVATIONS.filter(r => r.esti === 'Да').length;
-  const noCount = RESERVATIONS.filter(r => r.esti === 'Не').length;
-  const totalMarked = withEsti.length;
-  const pct = totalMarked > 0 ? (yesCount / totalMarked * 100) : 0;
-
-  const elYes = document.getElementById('kpiEstiYes');
-  const elYesSub = document.getElementById('kpiEstiYesSub');
-  const elNo = document.getElementById('kpiEstiNo');
-  const elNoSub = document.getElementById('kpiEstiNoSub');
-  const elPct = document.getElementById('kpiEstiPct');
-
-  if (elYes) elYes.textContent = yesCount;
-  if (elYesSub) elYesSub.textContent = 'от ' + RESERVATIONS.length + ' общо резервации';
-  if (elNo) elNo.textContent = noCount;
-  if (elNoSub) elNoSub.textContent = (RESERVATIONS.length - totalMarked) + ' с непопълнено поле';
-  if (elPct) elPct.textContent = pct.toFixed(0) + '%';
+function bars(el,A,B,max,unit,o){
+  o=o||{lab:MN,a:SEL,b:SEL-1};const n=o.lab.length;
+  const W=460,H=210,L=30,T=8,B0=182,st=(W-L)/n,bw=Math.min(26,st*.33),y=v=>B0-(B0-T)*v/max;let g='';
+  for(let i=0;i<=4;i++){const v=max*i/4;g+=`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-5}" y="${y(v)+4}" text-anchor="end">${Math.round(v)}</text>`}
+  const bar=(x,v,c)=>{if(!v)return'';const h=Math.max(2,B0-y(v)),r=Math.min(3,h/2);return`<path fill="${c}" d="M${x} ${B0}v${-(h-r)}q0 ${-r} ${r} ${-r}h${bw-2*r}q${r} 0 ${r} ${r}v${h-r}z"/>`};
+  for(let i=0;i<n;i++){const x=L+i*st+(st-bw*2-2)/2;g+=bar(x,B[i],'var(--prev)')+bar(x+bw+2,A[i],'var(--gold)')+`<text x="${L+i*st+st/2}" y="199" text-anchor="middle">${o.lab[i]}</text><rect class="hit" x="${L+i*st}" y="${T}" width="${st}" height="${B0-T}" data-tip="${o.lab[i]}\n${o.a}: ${A[i]?A[i].toFixed(1).replace('.',',')+unit:'няма нощи'}\n${o.b}: ${B[i]?B[i].toFixed(1).replace('.',',')+unit:'няма нощи'}"/>`}
+  $(el).innerHTML=`<div class="leg"><span><i style="background:var(--prev)"></i>${o.b}</span><span><i style="background:var(--gold)"></i>${o.a}</span></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Сравнение ${o.a} и ${o.b}">${g}</svg>`;
 }
-
-function renderFooter() {
-  const el = document.getElementById('footerStats');
-  if (!el) return;
-  const years = ANNUAL.map(a => a.year.replace('*',''));
-  const yearRange = years.length > 0 ? (years[0] + ' – ' + years[years.length-1]) : '';
-  el.textContent = 'Данни: Booking.com · ' + TOTALS.res + ' резервации · ' + yearRange + ' · 1 EUR = 1.95583 BGN';
+function months(){
+  const S=y=>MN.map((_,i)=>agg(N.filter(x=>x.y==y&&x.m==i+1))),A=S(SEL),B=S(SEL-1),o=(a,y)=>a.map((s,i)=>s.k/(4*new Date(Date.UTC(y,i+1,0)).getUTCDate())*100);
+  bars('cOcc',o(A,SEL),o(B,SEL-1),100,'%');
+  const m=Math.max(...A.map(s=>s.adr),...B.map(s=>s.adr),40);bars('cAdr',A.map(s=>s.adr),B.map(s=>s.adr),Math.ceil(m/40)*40,' €');
 }
-
-// ── RUN-RATE PROJECTION ────────────────────────────────────────────────
-function renderRunRate() {
-  const currentYear = new Date().getFullYear();
-  const yearData = ANNUAL.find(a => a.year.replace('*','') === String(currentYear));
-  if (!yearData || yearData.res === 0) {
-    const grid = document.getElementById('runRateGrid');
-    if (grid) grid.style.display = 'none';
-    return;
-  }
-
-  const now = new Date();
-  const startOfYear = new Date(currentYear, 0, 1);
-  const daysPassed = Math.max(1, Math.ceil((now - startOfYear) / 86400000));
-  const daysInYear = ((currentYear % 4 === 0 && currentYear % 100 !== 0) || currentYear % 400 === 0) ? 366 : 365;
-
-  const dailyRate = yearData.gross / daysPassed;
-  const projected = dailyRate * daysInYear;
-
-  document.getElementById('rrYtd').textContent = fmtEur(Math.round(yearData.gross));
-  document.getElementById('rrYtdSub').textContent = yearData.res + ' резерв. · първите ' + daysPassed + ' дни';
-
-  document.getElementById('rrDaily').textContent = fmtEur(dailyRate.toFixed(1));
-
-  document.getElementById('rrProjected').textContent = fmtEur(Math.round(projected));
-  document.getElementById('rrProjectedSub').textContent = 'при същия темп до 31.12.' + currentYear;
-
-  const prevYearData = ANNUAL.find(a => a.year.replace('*','') === String(currentYear - 1));
-  const yoyEl = document.getElementById('rrYoy');
-  const yoySubEl = document.getElementById('rrYoySub');
-  if (prevYearData && prevYearData.gross > 0) {
-    const yoyPct = ((projected - prevYearData.gross) / prevYearData.gross) * 100;
-    yoyEl.textContent = (yoyPct >= 0 ? '+' : '') + yoyPct.toFixed(0) + '%';
-    yoyEl.style.color = yoyPct >= 0 ? 'var(--green)' : 'var(--red)';
-    yoySubEl.textContent = 'vs ' + (currentYear - 1) + ' (' + fmtEur(Math.round(prevYearData.gross)) + ')';
-  } else {
-    yoyEl.textContent = '—';
-    yoySubEl.textContent = 'няма данни за ' + (currentYear - 1);
-  }
-
-  document.getElementById('runRateLabel').textContent = 'Прогноза за ' + currentYear + ' година';
+function winter(){
+  const w=TODAY<Date.UTC(CY,3,1)?CY-1:CY,rows=[];
+  for(let y=w;y>w-4;y--){const a=Date.UTC(y,11,1),b=Date.UTC(y+1,2,31),s=agg(between(a,b));rows.push([`${y}/${String(y+1).slice(2)}`+(b>=TODAY&&a<=TODAY?' (тече)':''),s.k,pc(s.k/(4*((b-a)/DAY+1))),s.k?eur(s.adr):'няма',eur(s.n)])}
+  $('winter').innerHTML=table(['Сезон','Нощи','Заетост','На нощ','Нето'],rows);
 }
-
-// ── ESTI TREND BY MONTH ────────────────────────────────────────────────
-function renderEstiTrend() {
-  const canvas = document.getElementById('estiTrendChart');
-  if (!canvas || !RESERVATIONS || RESERVATIONS.length === 0) return;
-
-  const monthNames = ['Яну','Фев','Мар','Апр','Май','Юни','Юли','Авг','Сеп','Окт','Ное','Дек'];
-  const byMonth = {};
-  for (let m = 1; m <= 12; m++) byMonth[m] = { yes: 0, no: 0, total: 0 };
-
-  RESERVATIONS.forEach(r => {
-    if (r.esti === 'Да' || r.esti === 'Не') {
-      byMonth[r.month].total += 1;
-      if (r.esti === 'Да') byMonth[r.month].yes += 1;
-      else byMonth[r.month].no += 1;
-    }
-  });
-
-  const labels = [];
-  const pcts = [];
-  const counts = [];
-  for (let m = 1; m <= 12; m++) {
-    labels.push(monthNames[m-1]);
-    const d = byMonth[m];
-    pcts.push(d.total > 0 ? Math.round((d.yes / d.total) * 100) : null);
-    counts.push(d.total);
-  }
-
-  if (charts.estiTrend) charts.estiTrend.destroy();
-  charts.estiTrend = new Chart(canvas, {
-    type: 'line',
-    data: {
-      labels: labels,
-      datasets: [{
-        label: '% Compliance',
-        data: pcts,
-        borderColor: '#c9a84c',
-        backgroundColor: 'rgba(201,168,76,0.1)',
-        borderWidth: 2.5,
-        pointBackgroundColor: '#c9a84c',
-        pointRadius: 5,
-        pointHoverRadius: 7,
-        fill: true,
-        tension: 0.3,
-        spanGaps: true,
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: {
-            label: ctx => ctx.parsed.y === null ? ' Няма данни' : ' ' + ctx.parsed.y + '% (' + counts[ctx.dataIndex] + ' резерв. с попълнено поле)'
-          }
-        }
-      },
-      scales: {
-        x: { grid: { color: 'rgba(30,48,88,0.5)' }, ticks: {font:{size:11}} },
-        y: { min: 0, max: 100, grid: { color: 'rgba(30,48,88,0.5)' }, ticks: { callback: v => v + '%', font:{size:11} } }
-      }
-    }
-  });
+function rooms(){
+  const Y=N.filter(x=>x.y==SEL),dn=(Date.UTC(SEL+1,0,1)-Date.UTC(SEL,0,1))/DAY,no=Y.filter(x=>!x.room).length;
+  $('roomNote').textContent=`Цялата ${SEL}, включително предстоящите нощи.`+(no?` За ${no} нощи няма записана стая.`:'')+' При резервация за два апартамента сумата е разделена поравно.';
+  $('rooms').innerHTML='<h3>Апартаменти</h3>'+table(['Стая','Нощи','Заетост','На нощ','Нето'],ROOMS.concat(no?['Без стая']:[]).map(r=>{const s=agg(Y.filter(x=>x.room==(r=='Без стая'?'':r)));return[r,s.k,r=='Без стая'?'':pc(s.k/dn),s.k?eur(s.adr):'няма',eur(s.n)]}));
+  $('src').innerHTML='<h3>Източник</h3>'+table(['Източник','Нощи','На нощ','Нето на нощ','Нето'],[['Booking',0],['Директни',1]].map(([l,k])=>{const s=agg(Y.filter(x=>direct(x.r)==!!k));return[l,s.k,s.k?eur(s.adr):'няма',s.k?eur(s.n/s.k):'няма',eur(s.n)]}));
 }
-
-// ── CHILDREN VS NO CHILDREN ───────────────────────────────────────────
-function renderChildrenAnalysis() {
-  const canvas1 = document.getElementById('childrenCountChart');
-  const canvas2 = document.getElementById('childrenStatsChart');
-  if (!canvas1 || !canvas2 || !RESERVATIONS || RESERVATIONS.length === 0) return;
-
-  const withChildren = RESERVATIONS.filter(r => r.children !== '' && r.children !== null && !isNaN(parseFloat(r.children)));
-  if (withChildren.length === 0) {
-    const sub = document.getElementById('childrenChartSub');
-    if (sub) sub.textContent = 'Все още няма попълнени данни за деца';
-    return;
-  }
-
-  const withKids = withChildren.filter(r => parseFloat(r.children) > 0);
-  const withoutKids = withChildren.filter(r => parseFloat(r.children) === 0);
-
-  const sub = document.getElementById('childrenChartSub');
-  if (sub) sub.textContent = withChildren.length + ' резерв. с попълнено поле';
-
-  if (charts.childrenCount) charts.childrenCount.destroy();
-  charts.childrenCount = new Chart(canvas1, {
-    type: 'doughnut',
-    data: {
-      labels: ['Без деца', 'С деца'],
-      datasets: [{
-        data: [withoutKids.length, withKids.length],
-        backgroundColor: ['rgba(96,165,250,0.7)', 'rgba(201,168,76,0.7)'],
-        borderColor: '#0e1628',
-        borderWidth: 2,
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend: { position: 'bottom', labels: { boxWidth: 10, padding: 8, font:{size:10} } },
-        tooltip: { callbacks: { label: ctx => ' ' + ctx.label + ': ' + ctx.parsed + ' резерв.' } }
-      },
-      cutout: '60%'
-    }
-  });
-
-  const avgNights = arr => arr.length > 0 ? arr.reduce((s,r) => s + r.nights, 0) / arr.length : 0;
-  const avgNet = arr => arr.length > 0 ? arr.reduce((s,r) => s + r.netEUR, 0) / arr.length : 0;
-
-  if (charts.childrenStats) charts.childrenStats.destroy();
-  charts.childrenStats = new Chart(canvas2, {
-    type: 'bar',
-    data: {
-      labels: ['Ср. нощи', 'Ср. нетно EUR'],
-      datasets: [
-        {
-          label: 'Без деца',
-          data: [round1(avgNights(withoutKids)), round1(avgNet(withoutKids))],
-          backgroundColor: 'rgba(96,165,250,0.7)',
-          borderRadius: 4,
-        },
-        {
-          label: 'С деца',
-          data: [round1(avgNights(withKids)), round1(avgNet(withKids))],
-          backgroundColor: 'rgba(201,168,76,0.7)',
-          borderRadius: 4,
-        }
-      ]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend: { position: 'top', labels: { boxWidth: 10, padding: 12, font:{size:11} } },
-        tooltip: { callbacks: { label: ctx => ' ' + ctx.dataset.label + ': ' + ctx.parsed.y } }
-      },
-      scales: {
-        x: { grid: { color: 'rgba(30,48,88,0.4)' }, ticks:{font:{size:11}} },
-        y: { grid: { color: 'rgba(30,48,88,0.4)' }, ticks:{font:{size:11}} }
-      }
-    }
-  });
+function annual(){
+  const ys=[...new Set(N.map(x=>x.y))].sort(),rows=ys.map(y=>{const s=agg(N.filter(x=>x.y==y));return[y+(y>=CY?'*':''),R.filter(r=>+r.checkIn.slice(0,4)==y).length,s.k,eur(s.adr),eur(s.g),eur(s.n),pc(s.g?1-s.n/s.g:0)]});
+  const s=agg(N);rows.push(['Общо',R.length,s.k,eur(s.adr),eur(s.g),eur(s.n),pc(1-s.n/s.g)]);
+  $('annual').innerHTML=table(['Година','Резервации','Нощи','На нощ','Бруто','Нето','Комисиона'],rows,1)+'<p class="note" style="margin:10px 0 0">* Включва предстоящи резервации. Резервация през Нова година се брои при настаняването, а нощите и приходът ѝ се делят между двете години.</p>';
 }
-
-function round1(n) { return Math.round(n * 10) / 10; }
-
-
-// ── KPIs ─────────────────────────────────────────────────────────────────
-function renderKPIs() {
-  filterYear('all', document.querySelector('.year-btn'));
-  renderTopMonth();
+function checks(){
+  const c=[],L=r=>(r.row?`<b>Ред ${r.row}</b>`:`<b>${dmy(r.t)}</b>`)+` (${r.room||'без стая'}): `;
+  SK.forEach(r=>c.push(`<b>Ред ${r}</b>: невалидна дата или липсват нощи, не е включен в сметките.`));
+  R.forEach(r=>{if(!r.checkOut)return;const o=P(r.checkOut),n=(o-r.t)/DAY;
+    if(n<=0)c.push(L(r)+`напускане ${dmy(o)} е преди настаняване ${dmy(r.t)}. При ${r.nights} нощи настаняването трябва да е ${dmy(o-r.nights*DAY)}.`);
+    else if(n!=r.nights)c.push(L(r)+`${dm(r.t)} до ${dmy(o)} са ${n} нощи, а в колоната са ${r.nights}. Сметките ползват ${r.nights}.`)});
+  for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const a=R[i],b=R[j],s=roomsOf(a).filter(x=>roomsOf(b).includes(x));if(s.length&&a.t<b.t+b.nights*DAY&&b.t<a.t+a.nights*DAY)c.push((a.row?`<b>Редове ${a.row} и ${b.row}</b>`:`<b>${dmy(a.t)} и ${dmy(b.t)}</b>`)+`: ${s.join(', ')} е записан два пъти за едни и същи нощи. Едната стая вероятно е грешна.`)}
+  const e=R.filter(r=>!r.esti&&r.t<TODAY&&r.t>=P('2025-12-01')).sort((a,b)=>a.t-b.t);
+  if(e.length)c.push(`<b>ЕСТИ</b>: ${e.length} минали резервации без отметка, от ${dmy(e[0].t)} до ${dmy(e[e.length-1].t)}.`);
+  for(let i=0,g=0;i<90&&!g;i++)if(!priceAt(TODAY+i*DAY)){c.push(`<b>Цени</b>: няма целева цена за ${dmy(TODAY+i*DAY)}.`);g=1}
+  PR.forEach(p=>{if(!p.from||!p.to||p.b<p.a||!p.ap||!p.kuh)c.push(`<b>Цени</b>: периодът „${p.name}“ е с невалидна дата или липсваща цена.`)});
+  if(V<4)c.push('<b>Apps Script</b>: работи старата версия. Качи новия Code.gs, за да се четат цените и да работят всички проверки.');
+  $('chkN').textContent=c.length?c.length+' за преглед':'';$('chk').innerHTML=c.length?c.map(x=>'<li>'+x+'</li>').join(''):'<li>Няма открити проблеми.</li>';
 }
-
-function renderHero() {
-  const withData = ANNUAL.filter(d => d.res > 0);
-  if (withData.length === 0) return;
-
-  const firstYear = withData[0];
-  const lastYear = withData[withData.length - 1];
-  const midIdx = Math.floor(withData.length / 2);
-  const midYear = withData[midIdx];
-
-  const spanYears = parseInt(lastYear.year) - parseInt(firstYear.year) + 1;
-  document.getElementById('heroTitle').textContent = spanYears + ' години данни · Един поглед';
-
-  const totalRes = withData.reduce((s, d) => s + d.res, 0);
-  const minComm = Math.min(...withData.filter(d => d.pct > 0).map(d => d.pct)) * 100;
-  const maxComm = Math.max(...withData.filter(d => d.pct > 0).map(d => d.pct)) * 100;
-
-  let trendParts = [fmtEur(firstYear.eur_n) + ' (' + firstYear.year + ')'];
-  if (midYear.year !== firstYear.year && midYear.year !== lastYear.year) {
-    trendParts.push(fmtEur(midYear.eur_n) + ' (' + midYear.year + ')');
-  }
-  trendParts.push(fmtEur(lastYear.eur_n) + ' (' + lastYear.year.replace('*', ' YTD') + ')');
-
-  document.getElementById('heroSub').innerHTML =
-    'EUR/нощ: <b>' + trendParts.join('</b> → <b>') + '</b> · ' +
-    totalRes + ' резервации · Комисиона: ' + minComm.toFixed(1) + '% → ' + maxComm.toFixed(1) + '%';
+function yearUI(){$('years').innerHTML=[...new Set(N.map(x=>x.y))].filter(y=>y>=2022&&y<=CY).sort((a,b)=>b-a).map(y=>`<button aria-pressed="${y==SEL}" data-y="${y}">${y}</button>`).join('')}
+function byYear(){yearUI();kpis();months();rooms();weekdays()}
+function render(){if(!SEL)SEL=N.some(x=>x.y==CY&&x.t<TODAY)?CY:Math.max(...N.filter(x=>x.t<TODAY).map(x=>x.y));upcoming();prices();byYear();lead();winter();annual();checks();
+  $('foot').textContent=`${R.length} резервации от Дневника. Заетостта се смята от 4 апартамента за всички години. Печалбата е оценка: нетото минус ${String(COST.base).replace('.',',')} € на нощ, отопление ${String(COST.winter).replace('.',',')} € (дек–март) или ${String(COST.shoulder).replace('.',',')} € (ноем, апр) и 20% ДДС върху комисионата от юни 2026. По-старите години ползват същите днешни разходи.`}
+const btn=' <button onclick="live()" style="font:600 13px system-ui;background:none;border:1px solid var(--line);color:var(--ink);border-radius:7px;min-height:32px;padding:0 10px;margin-left:6px;cursor:pointer">Обнови</button>';
+function sync(c,h){$('sync').className='sync '+c;$('sync').innerHTML=h}
+const when=s=>new Date(s).toLocaleString('bg-BG',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+let LAST=null;
+async function live(){
+  sync('','Зареждам от Google Sheets…');
+  try{const c=new AbortController(),k=setTimeout(()=>c.abort(),25000);const j=await(await fetch(URL_API,{signal:c.signal,redirect:'follow'})).json();clearTimeout(k);
+    if(!j.ok||!j.data.reservations.length)throw 0;load(j.data);LAST=j.data.lastUpdated;render();sync('live','<b>На живо</b> към '+when(LAST)+btn)}
+  catch(e){LAST?sync('snap','<b>Без връзка</b>, данни към '+when(LAST)+btn):sync('snap','<b>Без връзка с таблицата</b>, данни към '+when(SNAP.lastUpdated)+btn)}
 }
-
-function renderTopMonth() {
-  const withNights = MONTHLY.filter(d => d.nights > 0);
-  if (withNights.length === 0) return;
-  const top = withNights.reduce((max, d) => d.eur_n > max.eur_n ? d : max, withNights[0]);
-  const monthFull = {
-    'Яну':'Януари','Фев':'Февруари','Мар':'Март','Апр':'Април','Май':'Май','Юни':'Юни',
-    'Юли':'Юли','Авг':'Август','Сеп':'Септември','Окт':'Октомври','Ное':'Ноември','Дек':'Декември'
-  };
-  document.getElementById('kpiTopMonth').textContent = monthFull[top.m] || top.m;
-  document.getElementById('kpiTopMonthSub').textContent = fmtEur(top.eur_n) + '/нощ средно';
-}
-
-function setupYearFilter() {
-  const container = document.getElementById('yearFilter');
-  const years = ANNUAL.map(d => d.year.replace('*',''));
-  let html = '<button class="year-btn active" onclick="filterYear(' + String.fromCharCode(39) + 'all' + String.fromCharCode(39) + ', this)">Всички</button>';
-  years.forEach(function(y) {
-    if (Number(y) >= 2022) {
-      html += '<button class="year-btn" onclick="filterYear(' + String.fromCharCode(39) + y + String.fromCharCode(39) + ', this)">' + y + '</button>';
-    }
-  });
-  container.innerHTML = html;
-}
-
-function filterYear(year, btn) {
-  document.querySelectorAll('.year-btn').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-
-  let d;
-  let periodLabel;
-  if (year === 'all') {
-    d = TOTALS;
-    const years = ANNUAL.map(a => a.year.replace('*',''));
-    periodLabel = years.length > 0 ? (years[0] + ' – ' + years[years.length-1]) : 'всички години';
-  } else {
-    const found = ANNUAL.find(a => a.year.replace('*','') === year);
-    if (!found) return;
-    d = { res: found.res, nights: found.nights, gross: found.gross, net: found.net };
-    periodLabel = year;
-  }
-
-  document.getElementById('kpiRes').textContent = d.res;
-  document.getElementById('kpiResSub').textContent = periodLabel;
-  document.getElementById('kpiNights').textContent = d.nights;
-  const avgStay = d.res > 0 ? (d.nights / d.res).toFixed(1) : '0';
-  document.getElementById('kpiNightsSub').textContent = 'средно ' + avgStay + ' нощи/резерв.';
-  document.getElementById('kpiGross').textContent = fmtEur(Math.round(d.gross));
-  document.getElementById('kpiGrossBGN').textContent = fmt(Math.round(d.gross * 1.95583)) + ' BGN';
-  document.getElementById('kpiNet').textContent = fmtEur(Math.round(d.net));
-  const avg = d.nights > 0 ? d.gross / d.nights : 0;
-  document.getElementById('kpiAvg').textContent = fmtEur(avg.toFixed(2));
-  const comm = d.gross - d.net;
-  document.getElementById('kpiComm').textContent = fmtEur(Math.round(comm));
-  const commPct = d.gross > 0 ? (comm / d.gross * 100) : 0;
-  document.getElementById('kpiCommPct').textContent = '~' + commPct.toFixed(1) + '% средно';
-}
-
-// ── ANNUAL REVENUE CHART ─────────────────────────────────────────────────
-function renderAnnualChart() {
-  if (charts.annual) charts.annual.destroy();
-  charts.annual = new Chart(document.getElementById('annualRevenueChart'), {
-    type: 'bar',
-    data: {
-      labels: ANNUAL.map(d => d.year),
-      datasets: [
-        {
-          label: 'Брутен EUR',
-          data: ANNUAL.map(d => d.gross),
-          backgroundColor: 'rgba(201,168,76,0.25)',
-          borderColor: '#c9a84c',
-          borderWidth: 1.5,
-          borderRadius: 4,
-        },
-        {
-          label: 'Нетен EUR',
-          data: ANNUAL.map(d => d.net),
-          backgroundColor: 'rgba(74,222,128,0.2)',
-          borderColor: '#4ade80',
-          borderWidth: 1.5,
-          borderRadius: 4,
-        }
-      ]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { position: 'top', labels: { boxWidth: 10, padding: 14, font: {size:11} } },
-        tooltip: { callbacks: { label: ctx => ' ' + ctx.dataset.label + ': ' + fmtEur(ctx.parsed.y) } }
-      },
-      scales: {
-        x: { grid: { color: 'rgba(30,48,88,0.5)' }, ticks: {font:{size:11}} },
-        y: { grid: { color: 'rgba(30,48,88,0.5)' }, ticks: { callback: v => fmtEur(v), font:{size:11} } }
-      }
-    }
-  });
-}
-
-// ── AVG NIGHT CHART ──────────────────────────────────────────────────────
-function renderAvgNightChart() {
-  if (charts.avgNight) charts.avgNight.destroy();
-  charts.avgNight = new Chart(document.getElementById('avgNightChart'), {
-    type: 'line',
-    data: {
-      labels: ANNUAL.map(d => d.year),
-      datasets: [{
-        label: 'EUR/нощ',
-        data: ANNUAL.map(d => d.eur_n),
-        borderColor: '#c9a84c',
-        backgroundColor: 'rgba(201,168,76,0.08)',
-        borderWidth: 2.5,
-        pointBackgroundColor: '#c9a84c',
-        pointRadius: 5,
-        pointHoverRadius: 7,
-        fill: true,
-        tension: 0.35,
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: ctx => ' ' + fmtEur(ctx.parsed.y) + '/нощ' } }
-      },
-      scales: {
-        x: { grid: { color: 'rgba(30,48,88,0.5)' }, ticks: {font:{size:11}} },
-        y: { grid: { color: 'rgba(30,48,88,0.5)' }, ticks: { callback: v => fmtEur(v), font:{size:11} } }
-      }
-    }
-  });
-}
-
-// ── MONTHLY RES CHART ────────────────────────────────────────────────────
-function renderMonthlyResChart() {
-  const monthColors = MONTHLY.map(d => {
-    if (d.season === 'ski') return 'rgba(96,165,250,0.7)';
-    if (d.season === 'sum') return 'rgba(201,168,76,0.7)';
-    if (d.season === 'gap') return 'rgba(248,113,113,0.7)';
-    return 'rgba(148,163,184,0.4)';
-  });
-
-  if (charts.monthlyRes) charts.monthlyRes.destroy();
-  charts.monthlyRes = new Chart(document.getElementById('monthlyResChart'), {
-    type: 'bar',
-    data: {
-      labels: MONTHLY.map(d => d.m),
-      datasets: [{
-        label: 'Резервации',
-        data: MONTHLY.map(d => d.res),
-        backgroundColor: monthColors,
-        borderRadius: 4,
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: ctx => ' ' + ctx.parsed.y + ' резерв.' } }
-      },
-      scales: {
-        x: { grid: { color: 'rgba(30,48,88,0.4)' }, ticks:{font:{size:11}} },
-        y: { grid: { color: 'rgba(30,48,88,0.4)' }, ticks:{font:{size:11}} }
-      }
-    }
-  });
-}
-
-// ── MONTHLY AVG (RADAR) CHART ────────────────────────────────────────────
-function renderMonthlyAvgChart() {
-  const monthColors = MONTHLY.map(d => {
-    if (d.season === 'ski') return 'rgba(96,165,250,0.7)';
-    if (d.season === 'sum') return 'rgba(201,168,76,0.7)';
-    if (d.season === 'gap') return 'rgba(248,113,113,0.7)';
-    return 'rgba(148,163,184,0.4)';
-  });
-
-  if (charts.monthlyAvg) charts.monthlyAvg.destroy();
-  charts.monthlyAvg = new Chart(document.getElementById('monthlyAvgChart'), {
-    type: 'radar',
-    data: {
-      labels: MONTHLY.map(d => d.m),
-      datasets: [{
-        label: 'EUR/нощ',
-        data: MONTHLY.map(d => d.eur_n),
-        borderColor: '#c9a84c',
-        backgroundColor: 'rgba(201,168,76,0.08)',
-        borderWidth: 2,
-        pointBackgroundColor: monthColors,
-        pointRadius: 4,
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: ctx => ' ' + fmtEur(ctx.parsed.r) + '/нощ' } }
-      },
-      scales: {
-        r: {
-          grid: { color: 'rgba(30,48,88,0.6)' },
-          ticks: { color: '#5a6a85', font:{size:10}, backdropColor: 'transparent' },
-          pointLabels: { color: '#8899b8', font:{size:10} }
-        }
-      }
-    }
-  });
-}
-
-// ── HEATMAP ───────────────────────────────────────────────────────────────
-function renderHeatmap() {
-  const maxNet = Math.max(...MONTHLY.map(d => d.net));
-  const heatmap = document.getElementById('heatmap');
-  heatmap.innerHTML = '';
-  MONTHLY.forEach(d => {
-    const intensity = maxNet > 0 ? d.net / maxNet : 0;
-    const cell = document.createElement('div');
-    cell.className = 'month-cell';
-    const bgOpacity = (0.07 + intensity * 0.78).toFixed(2);
-    const borderOpacity = (0.1 + intensity * 0.3).toFixed(2);
-    cell.style.background = 'rgba(201,168,76,' + bgOpacity + ')';
-    cell.style.border = '1px solid rgba(201,168,76,' + borderOpacity + ')';
-    cell.title = d.m + ': ' + fmtEur(d.net) + ' нетно';
-    const nameColor = intensity > 0.5 ? '#1A2744' : '#8899b8';
-    const valColor  = intensity > 0.5 ? '#1A2744' : '#e8edf6';
-    const subColor  = intensity > 0.5 ? '#2C3E6A' : '#5a6a85';
-    cell.innerHTML = '<div class="month-name" style="color:' + nameColor + '">' + d.m + '</div>'
-      + '<div class="month-val" style="color:' + valColor + '">' + fmtEur(Math.round(d.net)) + '</div>'
-      + '<div class="month-sub" style="color:' + subColor + '">' + d.res + ' рез.</div>';
-    heatmap.appendChild(cell);
-  });
-}
-
-// ── ANNUAL TABLE ──────────────────────────────────────────────────────────
-function renderAnnualTable() {
-  const tbody = document.getElementById('annualTableBody');
-  tbody.innerHTML = '';
-  let totalRes=0, totalNights=0, totalGross=0, totalNet=0;
-
-  ANNUAL.forEach((d, i) => {
-    totalRes += d.res; totalNights += d.nights;
-    totalGross += d.gross; totalNet += d.net;
-
-    let yoy = '—';
-    if (i > 0) {
-      const prevGross = ANNUAL[i-1].gross;
-      if (prevGross > 0) {
-        const pct = ((d.gross - prevGross) / prevGross) * 100;
-        const cls = pct >= 0 ? 'yoy-up' : 'yoy-down';
-        yoy = '<span class="' + cls + '">' + (pct >= 0 ? '+' : '') + pct.toFixed(0) + '%</span>';
-      }
-    }
-
-    const yr = d.partial ? '<span class="partial">' + d.year + '</span>' : d.year;
-    tbody.innerHTML += '<tr>'
-      + '<td><b>' + yr + '</b></td>'
-      + '<td>' + d.res + '</td>'
-      + '<td>' + d.nights + '</td>'
-      + '<td>' + fmtEur(d.gross) + '</td>'
-      + '<td>' + fmtEur(d.net) + '</td>'
-      + '<td>' + fmtEur(d.eur_n) + '</td>'
-      + '<td>' + (d.pct > 0 ? fmtPct(d.pct*100) : '—') + '</td>'
-      + '<td>' + yoy + '</td>'
-      + '</tr>';
-  });
-
-  const avgComm = totalGross > 0 ? (totalGross - totalNet) / totalGross * 100 : 0;
-  tbody.innerHTML += '<tr class="total-row">'
-    + '<td>ОБЩО</td>'
-    + '<td>' + totalRes + '</td>'
-    + '<td>' + totalNights + '</td>'
-    + '<td>' + fmtEur(Math.round(totalGross)) + '</td>'
-    + '<td>' + fmtEur(Math.round(totalNet)) + '</td>'
-    + '<td>' + fmtEur(Math.round(totalGross/totalNights)) + '</td>'
-    + '<td>' + fmtPct(avgComm) + '</td>'
-    + '<td>—</td>'
-    + '</tr>';
-}
-
-// ── LOS CHARTS ────────────────────────────────────────────────────────────
-function renderLOSCharts() {
-  const dominant = LOS_DATA.reduce((max, d) => d.count > max.count ? d : max, LOS_DATA[0] || {count:0});
-  const topNet = [...LOS_DATA].sort((a,b) => b.net - a.net).slice(0,2).map(d => d.nights);
-
-  if (charts.los) charts.los.destroy();
-  charts.los = new Chart(document.getElementById('losChart'), {
-    type: 'bar',
-    data: {
-      labels: LOS_DATA.map(d => d.nights + 'н'),
-      datasets: [{
-        label: 'Резервации',
-        data: LOS_DATA.map(d => d.count),
-        backgroundColor: LOS_DATA.map(d => {
-          if (d.nights === dominant.nights) return 'rgba(201,168,76,0.7)';
-          if (topNet.includes(d.nights)) return 'rgba(74,222,128,0.7)';
-          return 'rgba(96,165,250,0.4)';
-        }),
-        borderRadius: 4,
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: ctx => ' ' + ctx.parsed.y + ' резерв.' } }
-      },
-      scales: {
-        x: { grid: { color: 'rgba(30,48,88,0.4)' }, ticks:{font:{size:11}} },
-        y: { grid: { color: 'rgba(30,48,88,0.4)' }, ticks:{font:{size:11}} }
-      }
-    }
-  });
-
-  if (charts.losRevenue) charts.losRevenue.destroy();
-  charts.losRevenue = new Chart(document.getElementById('losRevenueChart'), {
-    type: 'bar',
-    data: {
-      labels: LOS_DATA.map(d => d.nights + 'н'),
-      datasets: [{
-        label: 'Avg нетно EUR',
-        data: LOS_DATA.map(d => d.net),
-        backgroundColor: LOS_DATA.map(d => {
-          if (topNet.includes(d.nights)) return 'rgba(74,222,128,0.6)';
-          if (d.nights === dominant.nights) return 'rgba(201,168,76,0.5)';
-          return 'rgba(96,165,250,0.3)';
-        }),
-        borderColor: LOS_DATA.map(d => {
-          if (topNet.includes(d.nights)) return '#4ade80';
-          if (d.nights === dominant.nights) return '#c9a84c';
-          return '#60a5fa';
-        }),
-        borderWidth: 1.5,
-        borderRadius: 4,
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: ctx => ' ' + fmtEur(ctx.parsed.y) + ' avg нетно' } }
-      },
-      scales: {
-        x: { grid: { color: 'rgba(30,48,88,0.4)' }, ticks:{font:{size:11}} },
-        y: { grid: { color: 'rgba(30,48,88,0.4)' }, ticks: { callback: v => fmtEur(v), font:{size:11} } }
-      }
-    }
-  });
-
-}
-
-// ── SWEET SPOT GRID ───────────────────────────────────────────────────────
-function renderSweetSpot() {
-  const sg = document.getElementById('sweetSpotGrid');
-  if (!sg) return;
-  sg.innerHTML = '';
-
-  const totalRes = LOS_DATA.reduce((s,d) => s + d.count, 0);
-  const sorted = [...LOS_DATA].sort((a,b) => a.nights - b.nights);
-  const dominant = sorted.reduce((max, d) => d.count > max.count ? d : max, sorted[0] || {count:0});
-  const topByNet = [...LOS_DATA].sort((a,b) => b.net - a.net).slice(0,3);
-
-  const cards = [];
-  if (dominant.count) {
-    cards.push({
-      nights: dominant.nights + ' нощи', count: dominant.count, net: dominant.net,
-      pct: Math.round(dominant.count/totalRes*100), tag: 'Масово', color: 'var(--gold)',
-      note: Math.round(dominant.count/totalRes*100) + '% от всички резервации.'
-    });
-  }
-  topByNet.forEach(d => {
-    if (d.nights === dominant.nights) return;
-    cards.push({
-      nights: d.nights + ' нощи', count: d.count, net: d.net,
-      pct: Math.round(d.count/totalRes*100), tag: 'Премиум', color: 'var(--green)',
-      note: (d.net / (dominant.net||1)).toFixed(1) + '× повече нетно от ' + dominant.nights + 'н.'
-    });
-  });
-
-  cards.slice(0,4).forEach(d => {
-    sg.innerHTML += '<div class="kpi-card" style="border-color:rgba(255,255,255,0.1)">'
-      + '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">'
-      + '<div class="kpi-label">' + d.nights + '</div>'
-      + '<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;background:rgba(255,255,255,0.07);color:' + d.color + '">' + d.tag + '</span>'
-      + '</div>'
-      + '<div class="kpi-value" style="color:' + d.color + '">' + fmtEur(d.net) + '</div>'
-      + '<div class="kpi-sub">avg нетно · ' + d.count + ' резерв. (' + d.pct + '%)</div>'
-      + '<div style="margin-top:8px;font-size:11px;color:var(--sub);line-height:1.5">' + d.note + '</div>'
-      + '</div>';
-  });
-}
-
-// ── INIT ON LOAD ─────────────────────────────────────────────────────────
-loadDashboard();
+document.addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(b){SEL=+b.dataset.y;byYear()}});
+const tip=$('tip');function T(e){const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.style.display='none';return}tip.textContent=t.dataset.tip;tip.style.display='block';tip.style.left=Math.max(8,Math.min(e.clientX+12,innerWidth-tip.offsetWidth-8))+'px';tip.style.top=Math.max(8,e.clientY-tip.offsetHeight-12)+'px'}
+addEventListener('pointermove',T);addEventListener('pointerdown',T);addEventListener('scroll',()=>tip.style.display='none',{passive:true});
+load(SNAP);render();live();
 </script>
-
-
 </body>
 </html>
