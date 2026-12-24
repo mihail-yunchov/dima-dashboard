@@ -21,6 +21,8 @@ h2{font-size:17px;margin-bottom:2px}
 .years button{flex:none;font:600 14px system-ui;color:var(--sub);background:transparent;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 14px;cursor:pointer}
 .years button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#14100a}
 button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.chips button{font:600 14px system-ui;display:flex;align-items:center;gap:8px;color:var(--mute);background:transparent;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 13px;cursor:pointer}.chips button[aria-pressed=true]{color:var(--ink);background:var(--card);border-color:var(--sub)}.chips i{width:10px;height:10px;border-radius:2px;opacity:.3}.chips [aria-pressed=true] i{opacity:1}
+.two.one{grid-template-columns:1fr}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .kpi{background:var(--card);padding:14px 16px}
 .kpi .l{font-size:13px;color:var(--sub)}.kpi .v{font-size:25px;font-weight:650;letter-spacing:-.02em;line-height:1.25}
@@ -44,6 +46,7 @@ th,td{padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px sol
 th:first-child,td:first-child{text-align:left;padding-left:0}th:last-child,td:last-child{padding-right:0}
 th{font-size:13px;font-weight:500;color:var(--sub)}tr:last-child td{border-bottom:0}tr.tot td{font-weight:650;border-top:1px solid var(--line)}
 ul.chk{list-style:none;padding:0}ul.chk li{padding:9px 0;border-bottom:1px solid var(--grid);font-size:14px}ul.chk li:last-child{border:0}ul.chk b{color:var(--warn);font-weight:600}
+ul.ins{list-style:none;padding:0}ul.ins li{padding:10px 0;border-bottom:1px solid var(--grid);font-size:14px;color:var(--sub)}ul.ins li:last-child{border:0;padding-bottom:0}ul.ins b{display:block;color:var(--ink);font-weight:600}
 #tip{position:fixed;z-index:9;pointer-events:none;background:#050912;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;display:none;max-width:220px;white-space:pre-line}
 footer{margin-top:32px;font-size:13px;color:var(--mute);max-width:75ch}
 @media(max-width:720px){.kpis{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.card{padding:14px 12px}.kpi{padding:12px}.kpi .v{font-size:22px}.cal{grid-template-columns:36px repeat(14,1fr);gap:2px;font-size:11px}.cal i{font-size:10px;letter-spacing:-.04em}.cal i.b{font-size:9.5px;font-weight:600}th,td{padding:8px 6px}table{font-size:13px}th{font-size:12px}}
@@ -63,17 +66,19 @@ footer{margin-top:32px;font-size:13px;color:var(--mute);max-width:75ch}
 <section><h2>Резултат по година</h2>
 <div class="years" id="years"></div><p class="note" id="kNote"></p><div class="kpis" id="kpis"></div></section>
 
-<section><h2>По месеци</h2><p class="note">Всяка нощ се брои в месеца, в който е проведена, включително вече резервираните предстоящи нощи.</p>
-<div class="two"><div class="card"><h3>Заетост, %</h3><div id="cOcc"></div></div><div class="card"><h3>Средна брутна цена на нощ, €</h3><div id="cAdr"></div></div></div></section>
+<section><h2>Сравнение между години</h2><p class="note">Избери една или повече години за трите графики. Предстоящите резервирани нощи са включени в месечните.</p>
+<div class="chips" id="cmp" role="group" aria-label="Години за сравнение"></div>
+<div class="two" id="cmpG"><div class="card"><h3>Заетост по месеци, %</h3><div id="cOcc"></div></div><div class="card"><h3>Средна брутна цена на нощ, €</h3><div id="cAdr"></div></div></div>
+<div class="card" style="margin-top:14px"><h3>Заетост по ден от седмицата, %</h3><p class="note" id="wNote"></p><div id="cWd"></div></div></section>
 
 <section><h2>Зимни сезони</h2><p class="note">Декември до март. Текущият сезон показва само вече резервираното.</p><div class="card tw" id="winter"></div></section>
 
 <section><h2>По апартамент и източник</h2><p class="note" id="roomNote"></p>
 <div class="two"><div class="card tw" id="rooms"></div><div class="card tw" id="src"></div></div></section>
 
-<section><h2>Заетост по ден от седмицата, %</h2><p class="note" id="wNote"></p><div class="card" id="cWd"></div></section>
-
 <section id="leadS" hidden><h2>Колко рано резервират</h2><p class="note" id="leadNote"></p><div class="card tw" id="lead"></div></section>
+
+<section><h2>Изводи</h2><p class="note">Смятат се от данните при всяко зареждане.</p><div class="two"><div class="card"><h3>За действие</h3><ul class="ins" id="insA"></ul></div><div class="card"><h3>Тенденции</h3><ul class="ins" id="insT"></ul></div></div></section>
 
 <details><summary>Всички години</summary><div class="card tw" id="annual"></div></details>
 
@@ -131,13 +136,13 @@ function prices(){
   if(!ks.length){$('tNote').textContent='Още няма продадени нощи в периоди с целева цена.';$('cTar').innerHTML='';return}
   const T=ks.map(k=>g[k].t/g[k].c),G=ks.map(k=>g[k].g/g[k].c),past=ks.filter(k=>k<I(TODAY).slice(0,7)),q=k=>past.reduce((s,m)=>s+g[m][k],0);
   $('tNote').textContent=past.length?`За приключилите месеци постигнатата цена е ${Math.abs((q('g')/q('t')-1)*100).toFixed(0)}% ${q('g')<q('t')?'под':'над'} целевата. Сравняват се само продадените нощи.`:'Сравняват се само продадените нощи.';
-  bars('cTar',G,T,Math.ceil(Math.max(...T,...G)/40)*40,' €',{lab:ks.map(k=>MN[+k.slice(5)-1]+(ks.length>8?'':' '+k.slice(2,4))),a:'Постигната',b:'Целева'});
+  bars('cTar',[{n:'Целева',c:'var(--prev)',v:T},{n:'Постигната',c:'var(--gold)',v:G}],Math.ceil(Math.max(...T,...G)/40)*40,' €',ks.map(k=>MN[+k.slice(5)-1]+(ks.length>8?'':' '+k.slice(2,4))));
 }
 function weekdays(){
   const s=y=>{const a=Date.UTC(y,0,1),e=y==CY?TODAY-DAY:Date.UTC(y,11,31),d=Array(7).fill(0),n=Array(7).fill(0),i=t=>(new Date(t).getUTCDay()+6)%7;for(let t=a;t<=e;t+=DAY)d[i(t)]+=4;N.forEach(x=>{if(x.t>=a&&x.t<=e)n[i(x.t)]++});return n.map((v,k)=>d[k]?v/d[k]*100:0)};
-  const A=s(SEL),B=s(SEL-1),wk=(A[0]+A[1]+A[2]+A[3]+A[6])/5,we=(A[4]+A[5])/2;
-  $('wNote').textContent=`Проведени нощи през ${SEL}. Делник (нд–чт) ${pc(wk/100)}, уикенд (пт–сб) ${pc(we/100)}.`;
-  bars('cWd',A,B,Math.max(20,Math.ceil(Math.max(...A,...B)/20)*20),'%',{lab:['пн','вт','ср','чт','пт','сб','нд'],a:SEL,b:SEL-1});
+  const S=CMP.map(y=>({n:y,c:YC(y),v:s(y)}));
+  $('wNote').textContent='Само проведени нощи. Делник (нд–чт) и уикенд (пт–сб): '+S.map(({n,v})=>`${n}: ${pc((v[0]+v[1]+v[2]+v[3]+v[6])/500)} и ${pc((v[4]+v[5])/200)}`).join('; ')+'.';
+  bars('cWd',S,Math.max(20,Math.ceil(Math.max(...S.flatMap(x=>x.v))/20)*20),'%',['пн','вт','ср','чт','пт','сб','нд']);
 }
 function lead(){
   const a=R.filter(r=>r.booked&&P(r.booked)<=r.t).map(r=>({d:(r.t-P(r.booked))/DAY,r}));$('leadS').hidden=a.length<10;if(a.length<10)return;
@@ -153,18 +158,26 @@ function kpis(){
   $('kNote').textContent=cur?`Проведени нощи от 01.01 до ${dmy(end)}, сравнени със същия период на ${y-1}.`:`Цялата ${y} спрямо цялата ${y-1}.`;
   $('kpis').innerHTML=[['Брутен приход',eur(a.g),d(a.g,b.g)],['Нето след комисиона',eur(a.n),d(a.n,b.n)],['Печалба след разходи (оценка)',eur(a.p),a.k?e1(a.p/a.k)+' на нощ':''],['Заетост',pc(oc(a)),d(oc(a),b.k/(4*((pend-Date.UTC(y-1,0,1))/DAY+1)),1)],['Средна цена на нощ',e1(a.adr),d(a.adr,b.adr)],['Апартамент-нощи',f0(a.k),d(a.k,b.k)]].map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="d">${k[2]}</div></div>`).join('');
 }
-function bars(el,A,B,max,unit,o){
-  o=o||{lab:MN,a:SEL,b:SEL-1};const n=o.lab.length;
-  const W=Math.max(260,$(el).clientWidth),H=210,L=30,T=8,B0=182,st=(W-L)/n,bw=Math.min(26,st*.33),y=v=>B0-(B0-T)*v/max;let g='';
+function bars(el,S,max,unit,lab){
+  const n=lab.length,k=S.length,W=Math.max(260,$(el).clientWidth),H=210,L=30,T=8,B0=182,st=(W-L)/n,gap=k>3&&st<32?1:2,bw=Math.max(2,Math.min(26,(st*.8-gap*(k-1))/k)),y=v=>B0-(B0-T)*v/max;let g='';
   for(let i=0;i<=4;i++){const v=max*i/4;g+=`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-5}" y="${y(v)+4}" text-anchor="end">${Math.round(v)}</text>`}
-  const bar=(x,v,c)=>{if(!v)return'';const h=Math.max(2,B0-y(v)),r=Math.min(3,h/2);return`<path fill="${c}" d="M${x} ${B0}v${-(h-r)}q0 ${-r} ${r} ${-r}h${bw-2*r}q${r} 0 ${r} ${r}v${h-r}z"/>`};
-  for(let i=0;i<n;i++){const x=L+i*st+(st-bw*2-2)/2;g+=bar(x,B[i],'var(--prev)')+bar(x+bw+2,A[i],'var(--gold)')+`<text x="${L+i*st+st/2}" y="199" text-anchor="middle"${st<32?' style="font-size:9.5px"':''}>${st<44?String(o.lab[i]).split(' ')[0]:o.lab[i]}</text><rect class="hit" x="${L+i*st}" y="${T}" width="${st}" height="${B0-T}" data-tip="${o.lab[i]}\n${o.a}: ${A[i]?A[i].toFixed(1).replace('.',',')+unit:'няма нощи'}\n${o.b}: ${B[i]?B[i].toFixed(1).replace('.',',')+unit:'няма нощи'}"/>`}
-  $(el).innerHTML=`<div class="leg"><span><i style="background:var(--prev)"></i>${o.b}</span><span><i style="background:var(--gold)"></i>${o.a}</span></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Сравнение ${o.a} и ${o.b}">${g}</svg>`;
+  const bar=(x,v,c)=>{if(!v)return'';const h=Math.max(2,B0-y(v)),r=Math.min(3,h/2,bw/2);return`<path fill="${c}" d="M${x} ${B0}v${-(h-r)}q0 ${-r} ${r} ${-r}h${bw-2*r}q${r} 0 ${r} ${r}v${h-r}z"/>`};
+  for(let i=0;i<n;i++){const x=L+i*st+(st-bw*k-gap*(k-1))/2;
+    g+=S.map((q,j)=>bar(x+j*(bw+gap),q.v[i],q.c)).join('')+`<text x="${L+i*st+st/2}" y="199" text-anchor="middle"${st<32?' style="font-size:9.5px"':''}>${st<44?lab[i].split(' ')[0]:lab[i]}</text><rect class="hit" x="${L+i*st}" y="${T}" width="${st}" height="${B0-T}" data-tip="${lab[i]}\n${S.map(q=>q.n+': '+(q.v[i]?q.v[i].toFixed(1).replace('.',',')+unit:'няма нощи')).join('\n')}"/>`}
+  $(el).innerHTML=`<div class="leg">${S.map(q=>`<span><i style="background:${q.c}"></i>${q.n}</span>`).join('')}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Сравнение: ${S.map(q=>q.n).join(', ')}">${g}</svg>`;
+}
+// Години за сравнение: последните 5 с данни. Цветът следва годината, не реда на избора.
+let CMP=null;const YCOL=['var(--gold)','#3987e5','#199e70','#9085e9','#d95926'];
+const cmpYears=()=>[...new Set(N.map(x=>x.y))].filter(y=>y<=CY).sort((a,b)=>b-a).slice(0,5),YC=y=>YCOL[cmpYears().indexOf(y)];
+function compare(){
+  const ys=cmpYears();if(!CMP)CMP=ys.slice(0,2);CMP=CMP.filter(y=>ys.includes(y)).sort();
+  $('cmp').innerHTML=ys.map(y=>`<button data-c="${y}" aria-pressed="${CMP.includes(y)}"><i style="background:${YC(y)}"></i>${y}</button>`).join('');
+  $('cmpG').className='two'+(CMP.length>3?' one':'');months();weekdays();
 }
 function months(){
-  const S=y=>MN.map((_,i)=>agg(N.filter(x=>x.y==y&&x.m==i+1))),A=S(SEL),B=S(SEL-1),o=(a,y)=>a.map((s,i)=>s.k/(4*new Date(Date.UTC(y,i+1,0)).getUTCDate())*100);
-  bars('cOcc',o(A,SEL),o(B,SEL-1),100,'%');
-  const m=Math.max(...A.map(s=>s.adr),...B.map(s=>s.adr),40);bars('cAdr',A.map(s=>s.adr),B.map(s=>s.adr),Math.ceil(m/40)*40,' €');
+  const D=CMP.map(y=>({y,a:MN.map((_,i)=>agg(N.filter(x=>x.y==y&&x.m==i+1)))}));
+  bars('cOcc',D.map(({y,a})=>({n:y,c:YC(y),v:a.map((s,i)=>s.k/(4*new Date(Date.UTC(y,i+1,0)).getUTCDate())*100)})),100,'%',MN);
+  bars('cAdr',D.map(({y,a})=>({n:y,c:YC(y),v:a.map(s=>s.adr)})),Math.ceil(Math.max(40,...D.flatMap(d=>d.a.map(s=>s.adr)))/40)*40,' €',MN);
 }
 function winter(){
   const w=TODAY<Date.UTC(CY,3,1)?CY-1:CY,rows=[];
@@ -176,6 +189,40 @@ function rooms(){
   $('roomNote').textContent=`Цялата ${SEL}, включително предстоящите нощи.`+(no?` За ${no} нощи няма записана стая.`:'')+' При резервация за два апартамента сумата е разделена поравно.';
   $('rooms').innerHTML='<h3>Апартаменти</h3>'+table(['Стая','Нощи','Заетост','На нощ','Нето'],ROOMS.concat(no?['Без стая']:[]).map(r=>{const s=agg(Y.filter(x=>x.room==(r=='Без стая'?'':r)));return[r,s.k,r=='Без стая'?'':pc(s.k/dn),s.k?eur(s.adr):'няма',eur(s.n)]}));
   $('src').innerHTML='<h3>Източник</h3>'+table(['Източник','Нощи','На нощ','Нето на нощ','Нето'],[['Booking',0],['Директни',1]].map(([l,k])=>{const s=agg(Y.filter(x=>direct(x.r)==!!k));return[l,s.k,s.k?eur(s.adr):'няма',s.k?eur(s.n/s.k):'няма',eur(s.n)]}));
+}
+const ML=['януари','февруари','март','април','май','юни','юли','август','септември','октомври','ноември','декември'],cap=s=>s[0].toUpperCase()+s.slice(1);
+const dim=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate(),occM=(y,m)=>N.filter(x=>x.y==y&&x.m==m).length/(4*dim(y,m)),list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' и '+a[a.length-1];
+function insights(){
+  const A=[],T=[],add=(l,t,x)=>l.push(`<li><b>${t}</b>${x}</li>`),nm=new Date(TODAY).getUTCMonth()+1,done=(y,m)=>Date.UTC(y,m,1)<=TODAY,ys=cmpYears();
+  // 1. празни нощи в следващите 14 дни
+  let fr=0,val=0;for(let i=0;i<14;i++)for(const rm of ROOMS){const t=TODAY+i*DAY;if(!N.some(x=>x.t==t&&x.room==rm)){fr++;val+=target(t,rm)}}
+  if(fr>14)add(A,`${fr} от 56 нощи са свободни до ${dm(TODAY+13*DAY)}`,`По целеви цени са ${eur(val)} бруто. Провери дали датите са отворени в Booking и Airbnb.`);
+  // 2. текуща или следваща зима спрямо предишната
+  const w=nm<=3?CY-1:CY,se=y=>agg(between(Date.UTC(y,11,1),Date.UTC(y+1,2,31))),w1=se(w),w0=se(w-1);
+  if((nm>=10||nm<=3)&&w0.k)add(A,`Зима ${w}/${String(w+1).slice(2)}: ${w1.k} нощи`,`Миналата зима завърши с ${w0.k} нощи по ${eur(w0.adr)}. `+(w1.k<w0.k?`Още ${w0.k-w1.k} нощи до същия резултат.`:'Вече я изпреварваш.'));
+  // 3. най-голямо изоставане от целта през последните 6 приключили месеца
+  const g={};N.forEach(x=>{const t=x.room&&target(x.t,x.room);if(!t||!done(x.y,x.m)||x.t<TODAY-200*DAY)return;const k=x.y*100+x.m,z=g[k]=g[k]||{c:0,t:0,g:0};z.c++;z.t+=t;z.g+=x.g});
+  const low=Object.entries(g).filter(([,z])=>z.c>=8&&z.g/z.t<.9).sort((a,b)=>a[1].g/a[1].t-b[1].g/b[1].t);
+  if(low.length){const [k,z]=low[0];add(A,`${cap(ML[k%100-1])} ${k/100|0}: цената е ${Math.round((1-z.g/z.t)*100)}% под целта`,`Взета е средно ${eur(z.g/z.c)} при цел ${eur(z.t/z.c)}. Провери кои отстъпки са били включени.`)}
+  // 4. следващият месец в минали години
+  const m2=nm%12+1,y2=nm==12?CY+1:CY,h=[...new Set(N.map(x=>x.y))].filter(y=>y<y2&&y>=y2-5).map(y=>({y,o:occM(y,m2),s:agg(N.filter(x=>x.y==y&&x.m==m2))})).filter(z=>z.s.k);
+  if(h.length>1){const b=h.reduce((a,z)=>z.o>a.o?z:a),n=occM(y2,m2);add(A,`${cap(ML[m2-1])} ${y2}: засега ${n?pc(n):'0%'} заетост`,`Най-силният ${ML[m2-1]} досега е през ${b.y}: ${pc(b.o)} при ${eur(b.s.adr)} на нощ.`)}
+  // 5. от какво идва промяната спрямо миналата година
+  const e=new Date(TODAY-DAY),c=agg(between(Date.UTC(CY,0,1),+e)),p=agg(between(Date.UTC(CY-1,0,1),Date.UTC(CY-1,e.getUTCMonth(),e.getUTCDate()))),q=(a,b)=>{const v=Math.round((a/b-1)*100);return(v<0?'−':'+')+Math.abs(v)+'%'};
+  if(c.k>=20&&p.k>=20)add(T,`Приходът за ${CY} е ${q(c.g,p.g)} спрямо ${CY-1}`,`Нощите са ${q(c.k,p.k)}, а средната цена е ${q(c.adr,p.adr)}. `+(c.g>p.g?(c.k/p.k>c.adr/p.adr?'Растежът идва от запълването.':'Растежът идва от цената.'):(c.k/p.k<c.adr/p.adr?'Спадът идва от по-малко нощи.':'Спадът идва от по-ниска цена.')));
+  // 6. най-доходен месец
+  const ly=c.k>=20?CY:CY-1,mm=ML.map((_,i)=>agg(N.filter(x=>x.y==ly&&x.m==i+1&&x.t<TODAY))),tot=mm.reduce((a,z)=>a+z.n,0),bi=mm.reduce((b,z,i)=>z.n>mm[b].n?i:b,0);
+  if(tot)add(T,`${cap(ML[bi])} носи най-много през ${ly}`,`${eur(mm[bi].n)} нето, или ${pc(mm[bi].n/tot)} от годината, при ${pc(occM(ly,bi+1))} заетост.`);
+  // 7. уикенд срещу делник
+  const wd=ys.map(y=>{const a=Date.UTC(y,0,1),z=y==CY?TODAY-DAY:Date.UTC(y,11,31);let d=[0,0];for(let t=a;t<=z;t+=DAY)d[+WE(t)]+=4;const n=[0,0];between(a,z).forEach(x=>n[+WE(x.t)]++);return{y,k:n[0]+n[1],d:d[0]?n[0]/d[0]:0,w:d[1]?n[1]/d[1]:0}}).filter(z=>z.k>=20);
+  if(wd.length){const u=wd.filter(z=>z.w>z.d).length,l=wd[0];add(T,u==wd.length?'Уикендите са по-пълни всяка година':`Уикендите са по-пълни в ${u} от ${wd.length} години`,`През ${l.y}: ${pc(l.w)} в петък и събота срещу ${pc(l.d)} в останалите дни. `+(l.w>l.d*1.2?'Уикенд надценката е оправдана.':'Разликата е малка, уикенд надценката е под въпрос.'))}
+  // 8. хронично слаби месеци
+  const em=ML.map((n,i)=>{const o=ys.filter(y=>done(y,i+1)).map(y=>occM(y,i+1));return{n,k:o.length,a:o.length?o.reduce((a,b)=>a+b,0)/o.length:1}}).filter(z=>z.k>=3&&z.a<.03);
+  if(em.length)add(T,`Най-слаби месеци: ${list(em.map(z=>z.n))}`,`Средната заетост през последните ${ys.length} години е под 3%. Провери дали апартаментите са били отворени за продажба. Ако са били, пробвай месечни престои.`);
+  // 9. директни резервации
+  const Y=N.filter(x=>x.y==ly&&x.t<TODAY),di=agg(Y.filter(x=>direct(x.r))),bo=agg(Y.filter(x=>!direct(x.r)));
+  if(di.k>=10&&bo.k>=10){const f=Math.round(di.n/di.k)-Math.round(bo.n/bo.k);add(T,`Директните резервации: ${eur(di.n/di.k)} нето на нощ`,`През Booking са ${eur(bo.n/bo.k)}. `+(f>0?`Всяка директна нощ носи с около ${eur(f)} повече.`:'Директните не са по-изгодни при сегашната цена.'))}
+  $('insA').innerHTML=A.join('')||'<li>Няма нищо спешно.</li>';$('insT').innerHTML=T.join('')||'<li>Още няма достатъчно данни.</li>';
 }
 function annual(){
   const ys=[...new Set(N.map(x=>x.y))].sort(),rows=ys.map(y=>{const s=agg(N.filter(x=>x.y==y));return[y+(y>=CY?'*':''),R.filter(r=>+r.checkIn.slice(0,4)==y).length,s.k,eur(s.adr),eur(s.g),eur(s.n),pc(s.g?1-s.n/s.g:0)]});
@@ -197,8 +244,8 @@ function checks(){
   $('chkN').textContent=c.length?c.length+' за преглед':'';$('chk').innerHTML=c.length?c.map(x=>'<li>'+x+'</li>').join(''):'<li>Няма открити проблеми.</li>';
 }
 function yearUI(){$('years').innerHTML=[...new Set(N.map(x=>x.y))].filter(y=>y>=2022&&y<=CY).sort((a,b)=>b-a).map(y=>`<button aria-pressed="${y==SEL}" data-y="${y}">${y}</button>`).join('')}
-function byYear(){yearUI();kpis();months();rooms();weekdays()}
-function render(){if(!SEL)SEL=N.some(x=>x.y==CY&&x.t<TODAY)?CY:Math.max(...N.filter(x=>x.t<TODAY).map(x=>x.y));upcoming();prices();byYear();lead();winter();annual();checks();
+function byYear(){yearUI();kpis();rooms()}
+function render(){if(!SEL)SEL=N.some(x=>x.y==CY&&x.t<TODAY)?CY:Math.max(...N.filter(x=>x.t<TODAY).map(x=>x.y));upcoming();prices();byYear();compare();lead();winter();insights();annual();checks();
   $('foot').textContent=`${R.length} резервации от Дневника. Заетостта се смята от 4 апартамента за всички години. Печалбата е оценка: нетото минус ${String(COST.base).replace('.',',')} € на нощ, отопление ${String(COST.winter).replace('.',',')} € (дек–март) или ${String(COST.shoulder).replace('.',',')} € (ноем, апр) и 20% ДДС върху комисионата от юни 2026. По-старите години ползват същите днешни разходи.`}
 const btn=' <button onclick="live()" style="font:600 13px system-ui;background:none;border:1px solid var(--line);color:var(--ink);border-radius:7px;min-height:32px;padding:0 10px;margin-left:6px;cursor:pointer">Обнови</button>';
 function sync(c,h){$('sync').className='sync '+c;$('sync').innerHTML=h}
@@ -210,10 +257,11 @@ async function live(){
     if(!j.ok||!j.data.reservations.length)throw 0;load(j.data);LAST=j.data.lastUpdated;render();sync('live','<b>На живо</b> към '+when(LAST)+btn)}
   catch(e){LAST?sync('snap','<b>Без връзка</b>, данни към '+when(LAST)+btn):sync('snap','<b>Без връзка с таблицата</b>, данни към '+when(SNAP.lastUpdated)+btn)}
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(b){SEL=+b.dataset.y;byYear()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(b){SEL=+b.dataset.y;byYear()}
+  const c=e.target.closest('[data-c]');if(c){const y=+c.dataset.c;if(!CMP.includes(y))CMP.push(y);else if(CMP.length>1)CMP=CMP.filter(z=>z!=y);compare();document.querySelector(`[data-c="${y}"]`).focus()}});
 const tip=$('tip');function T(e){const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.style.display='none';return}tip.textContent=t.dataset.tip;tip.style.display='block';tip.style.left=Math.max(8,Math.min(e.clientX+12,innerWidth-tip.offsetWidth-8))+'px';tip.style.top=Math.max(8,e.clientY-tip.offsetHeight-12)+'px'}
 addEventListener('pointermove',T);addEventListener('pointerdown',T);addEventListener('scroll',()=>tip.style.display='none',{passive:true});
-let RW=innerWidth,RT;addEventListener('resize',()=>{if(innerWidth==RW)return;RW=innerWidth;clearTimeout(RT);RT=setTimeout(()=>{prices();months();weekdays()},150)});
+let RW=innerWidth,RT;addEventListener('resize',()=>{if(innerWidth==RW)return;RW=innerWidth;clearTimeout(RT);RT=setTimeout(()=>{prices();compare()},150)});
 load(SNAP);render();live();
 </script>
 </body>
